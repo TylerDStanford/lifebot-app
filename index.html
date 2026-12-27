@@ -16,8 +16,19 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#12151aee;display:flex;bor
 nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:14px 0;font-size:13px}nav button.on{color:var(--ac)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat b{font-size:24px;display:block}
 .done{text-decoration:line-through;color:var(--mu)}
+
+:root{--mu:#abb6c4}
+main{padding:20px 16px calc(26px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
+.brief{margin:18px 0 12px;padding:10px 16px 16px;background:radial-gradient(ellipse at top right,#214a46,#16282c 80%);border:1px solid #30554f;border-radius:20px}
+.brief .grid{margin:10px 0 18px}.brief strong{font-size:clamp(22px,6.6vw,30px);display:block;letter-spacing:-.04em;margin:4px 0}
+.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700;color:#91f6dc}.label{font-size:13px;color:#c5dedb}
+.link,.chips button{color:var(--ac);background:transparent;font-size:14px;padding:0}
+.chips{display:flex;gap:16px;flex-wrap:wrap}.question{color:#94dbd3;text-align:right}
+.assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
+.assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
 </style></head><body><main id="app"></main>
-<nav id="nav"></nav>
+<nav id="nav"></nav><script src="jarvis.js"></script>
 <script>
 const K='lifebot.v1';
 let S=JSON.parse(localStorage.getItem(K)||'null')||{logs:[],todos:[],goals:[],snooze:{}};
@@ -48,19 +59,16 @@ function nudges(){
  S.todos.filter(x=>!x.done&&x.due&&x.due<t).forEach(x=>n.push({id:'od'+x.id,hot:1,m:`Overdue: ${x.text} (due ${x.due})`}));
  S.todos.filter(x=>!x.done&&x.due===t).forEach(x=>n.push({id:'td'+x.id,m:`Due today: ${x.text}`}));
  S.goals.forEach(g=>{const l=(g.hist||[]).slice(-1)[0];const d=l?(Date.now()-l.ts)/864e5:(Date.now()-g.created)/864e5;
-  if(d>=7)n.push({id:'g'+g.id,m:`Goal "${g.name}" hasn't moved in ${Math.floor(d)} days.`})});
+  if(d>=7)n.push({id:'g'+g.id,m:`Goal "${esc(g.name)}" hasn't moved in ${Math.floor(d)} days.`})});
  if(new Date().getDay()===0&&h>=17)n.push({id:'wk',m:"Sunday: do your weekly review."});
  return n.filter(x=>!(S.snooze[x.id]>Date.now()));
 }
 const dur=t=>{t=String(t).toLowerCase();let m=0,f=false;for(const[r,k]of[[/([\d.]+)\s*h/,60],[/([\d.]+)\s*m/,1],[/([\d.]+)\s*s/,1/60]]){const x=t.match(r);if(x){m+=parseFloat(x[1])*k;f=true}}return f?m/60:parseFloat(t)};
-window.syncSleep=async()=>{const tp=S.sleepTopic;if(!tp)return;try{const r=await fetch('https://ntfy.sh/'+tp+'/json?poll=1&since=all');const L=(await r.text()).trim().split('\n').filter(Boolean).map(JSON.parse).filter(m=>m.event==='message');let ch=0;S.synced=S.synced||{};L.forEach(m=>{if(S.synced[m.id]||m.time<1798350460)return;S.synced[m.id]=1;const h=dur(m.message),d=day(new Date(m.time*1000));if(h>0&&h<24&&!S.logs.some(l=>l.type==='sleep'&&l.date===d)){S.logs.push({id:uid(),type:'sleep',date:d,ts:m.time*1000,hours:h.toFixed(1),auto:'shortcut'});ch=1}});if(ch){save();render()}}catch(e){}};
-window.setTopic=()=>{S.sleepTopic=$('#st').value.trim();save();syncSleep();render()};
+window.syncSleep=async()=>{const tp=S.sleepTopic;if(!tp||!/^[a-zA-Z0-9_-]{16,64}$/.test(tp))return;try{const r=await fetch('https://ntfy.sh/'+tp+'/json?poll=1&since=all');const L=(await r.text()).trim().split('\n').filter(Boolean).map(JSON.parse).filter(m=>m.event==='message');let ch=0;S.synced=S.synced||{};L.forEach(m=>{if(S.synced[m.id]||m.time<1798350460)return;S.synced[m.id]=1;const h=dur(m.message),d=day(new Date(m.time*1000));if(h>0&&h<24&&!S.logs.some(l=>l.type==='sleep'&&l.date===d)){S.logs.push({id:uid(),type:'sleep',date:d,ts:m.time*1000,hours:h.toFixed(1),auto:'shortcut'});ch=1}});if(ch){save();render()}}catch(e){}};
+window.setTopic=()=>{const t=$('#st').value.trim();if(t&&!/^[a-zA-Z0-9_-]{16,64}$/.test(t))return alert('Check the topic name');S.sleepTopic=t;save();syncSleep();render()};
 window.pasteSleep=async()=>{try{const h=dur(await navigator.clipboard.readText());if(h>0&&h<24){add('sleep',{hours:h.toFixed(1)})}else alert('Clipboard has no sleep number yet')}catch(e){alert('Allow paste, or type it in the Log tab')}};
 window.snooze=id=>{S.snooze[id]=Date.now()+4*36e5;save();render()};
-function notify(){ if(!('Notification'in window)||Notification.permission!=='granted')return;
- const n=nudges();S.notified=S.notified||{};const k=today()+'|';
- n.forEach(x=>{if(!S.notified[k+x.id]){S.notified[k+x.id]=1;new Notification('Life Bot',{body:x.m,icon:'icon.svg'})}});save()}
-window.askNotif=()=>Notification.requestPermission().then(render);
+function notify(){}
 // ---- views
 const stat=(l,v)=>`<div class="card stat"><span class="mu">${l}</span><b>${v}</b></div>`;
 const avg=a=>a.length?(a.reduce((s,x)=>s+x,0)/a.length):0;
@@ -68,18 +76,17 @@ function vToday(){
  const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
- let o=`<h1>${g}, Tyler</h1><div class="mu">${new Date().toDateString()}</div>`;
- o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${x.m}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
- if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+x.text).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
- o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${p.name.split(' (')[0]}: <b>${p.val}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
+ let o=`<h1>${g}, Tyler</h1><div class="mu">${new Date().toDateString()}</div>`+briefing()+bedCard();
+ o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
+ if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
+ o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${esc(p.name.split(' (')[0])}: <b>${esc(p.val)}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
  o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $ 7d',net(7).toFixed(0))}</div>`;
  o+=`<h2>Goals</h2>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one in the Goals tab.</div>');
- if(!('Notification'in window)||Notification.permission!=='granted')o+=`<div class="card mu">Alerts only fire while the app is open. <button class="g" onclick="askNotif()">Enable notifications</button></div>`;
  return o}
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
 function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
- return `<div class="card"><div class="row"><b class="sp">${g.name}</b><span class="mu">${g.current}/${g.target} ${g.unit||''}${g.deadline?' · by '+g.deadline:''}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
-function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. YouTube updates itself daily; sales you type in.</div>`+(window.YT?Object.entries(YT.yt).map(([n,y])=>`<div class="card"><b>${n}</b><div class="row mu" style="margin-top:6px"><span>Last ${y.videos} videos: <b style="color:var(--tx)">${y.views.toLocaleString()}</b> views</span><span>newest ${y.newest.toLocaleString()}</span><span>best ${y.top.toLocaleString()}</span></div></div>`).join('')+`<div class="mu">as of ${YT.updated}</div>`:'')+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${p.name}</a>`:p.name}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${p.unit}: ${p.val||'—'}" style="flex:1"><input id="n${p.id}" placeholder="note: ${p.note||''}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
+ return `<div class="card"><div class="row"><b class="sp">${esc(g.name)}</b><span class="mu">${g.current}/${g.target} ${esc(g.unit||'')}${g.deadline?' · by '+g.deadline:''}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
+function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. YouTube checks recent uploads daily. Sales are entered manually.</div>`+(window.YT?Object.entries(YT.yt).map(([n,y])=>`<div class="card"><b>${n}</b><div class="row mu" style="margin-top:6px"><span>Last ${y.videos} videos: <b style="color:var(--tx)">${y.views.toLocaleString()}</b> views</span><span>newest ${y.newest.toLocaleString()}</span><span>best ${y.top.toLocaleString()}</span></div></div>`).join('')+`<div class="mu">as of ${YT.updated}</div>`:'')+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${esc(p.name)}</a>`:esc(p.name)}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${esc(p.unit)}: ${esc(p.val||'—')}" style="flex:1"><input id="n${p.id}" placeholder="note: ${esc(p.note||'')}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
 window.hu=id=>{const p=S.hub.find(x=>x.id===id),v=$('#h'+id).value,n=$('#n'+id).value;if(v)p.val=v;if(n)p.note=n;p.upd=today();save();render()};
 window.ha=()=>{if(!$('#hn').value)return;S.hub.push({id:uid(),name:$('#hn').value,unit:$('#hl').value||'status',url:'',val:'',note:'',upd:''});save();render()};
 function vLog(){
@@ -90,7 +97,7 @@ function vLog(){
  f('meal','🍜 Meal',i('what','what you ate','text'))+f('mood','🙂 Mood',i('score','1-5')+i('note','note','text'))+
  `<h2>Work & money</h2>`+f('code','💻 Project time',i('hours','hours')+i('what','on what','text'))+
  f('money','💵 Money (− spend, + income)',i('amount','e.g. -12.50')+i('note','note','text'))+
- `<h2>History</h2>`+S.logs.slice(-12).reverse().map(l=>`<div class="card row"><span class="sp">${l.type} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>v).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
+ `<h2>History</h2>`+S.logs.slice(-12).reverse().map(l=>`<div class="card row"><span class="sp">${l.type} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>esc(v)).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
 window.L=(t,b)=>{const d={};b.parentNode.querySelectorAll('input').forEach(x=>{if(x.value)d[x.dataset.k]=x.value});if(!Object.keys(d).length)return;add(t,d);tab='today';render()};
 window.del=id=>{S.logs=S.logs.filter(l=>l.id!==id);save();render()};
 function vGoals(){return `<h1>Goals</h1>`+S.goals.map(g=>goalCard(g)+`<div class="row" style="margin:-4px 0 12px"><input id="a${g.id}" type="number" placeholder="add progress" style="flex:1"><button onclick="prog('${g.id}')">+</button><button class="g" onclick="delG('${g.id}')">✕</button></div>`).join('')+
@@ -99,7 +106,7 @@ window.newG=()=>{if(!$('#gn').value||!$('#gt').value)return;S.goals.push({id:uid
 window.prog=id=>{const v=+$('#a'+id).value;if(!v)return;const g=S.goals.find(x=>x.id===id);g.current+=v;(g.hist=g.hist||[]).push({ts:Date.now(),v});save();render()};
 window.delG=id=>{if(confirm('Delete goal?')){S.goals=S.goals.filter(g=>g.id!==id);save();render()}};
 function vTodo(){return `<h1>To-do</h1><div class="card"><input id="tt" placeholder="New task"><div class="row" style="margin-top:8px"><input id="td" type="date" style="flex:1"><button onclick="newT()">Add</button></div></div>`+
- S.todos.filter(x=>!x.done).concat(S.todos.filter(x=>x.done).slice(-5)).map(x=>`<div class="card row"><button class="g" onclick="tog('${x.id}')">${x.done?'↺':'✓'}</button><span class="sp ${x.done?'done':''}">${x.text}<br><span class="mu">${x.due||''}</span></span></div>`).join('')}
+ S.todos.filter(x=>!x.done).concat(S.todos.filter(x=>x.done).slice(-5)).map(x=>`<div class="card row"><button class="g" onclick="tog('${x.id}')">${x.done?'↺':'✓'}</button><span class="sp ${x.done?'done':''}">${esc(x.text)}<br><span class="mu">${x.due||''}</span></span></div>`).join('')}
 window.newT=()=>{if(!$('#tt').value)return;S.todos.push({id:uid(),text:$('#tt').value,due:$('#td').value});save();render()};
 window.tog=id=>{const x=S.todos.find(t=>t.id===id);x.done=!x.done;save();render()};
 function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
@@ -107,16 +114,16 @@ function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
  const days=new Set(S.logs.filter(x=>x.date>=ago(6)).map(x=>x.date)).size;
  return `<h1>Weekly review</h1><div class="grid">${stat('Days logged',days+'/7')}${stat('Avg sleep',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Avg mood',mo.length?avg(mo).toFixed(1):'—')}${stat('Workouts',r('workout').length)}${stat('Project hrs',r('code').reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $',net(7).toFixed(0))}</div>
  <h2>Tasks done this week</h2><div class="card">${S.todos.filter(x=>x.done).length} completed total · ${S.todos.filter(x=>!x.done).length} open</div>
- <h2>Automatic sleep</h2><div class="card"><div class="mu">Sleep topic (from your Shortcut): ${S.sleepTopic?'set ✔':'not set'}</div><div class="row" style="margin-top:8px"><input id="st" placeholder="paste topic name" value="${S.sleepTopic||''}" style="flex:1"><button onclick="setTopic()">Save</button></div></div>
+ <h2>Sleep without a watch</h2><div class="card">Tap Going to bed on Today and I’m up when you wake. This is time in bed only. If you have a sleep estimate, type or dictate “I slept 7 hours 15 minutes” to Jarvis.</div><h2>Optional legacy Shortcut sync</h2><div class="mu">Only for existing Shortcuts. This sends sleep duration through ntfy. Leave blank for phone-only logging.</div><div class="card"><div class="mu">Sleep topic (from your Shortcut): ${S.sleepTopic?'set ✔':'not set'}</div><div class="row" style="margin-top:8px"><input id="st" placeholder="paste topic name" type="password" autocomplete="off" style="flex:1"><button onclick="setTopic()">Save</button></div></div>
  <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
 window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
 window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);save();render()})};
 function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
-fetch('stats.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{window.YT=j;render()}).catch(()=>{});
+loadStats();
 syncSleep();
 render();notify();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSleep();render();notify()}});
-setInterval(()=>{notify();if(tab==='today')render()},6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
+setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('details[open]'))render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
