@@ -14,7 +14,7 @@ jobs:
   notify:
     if: github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - name: Send generic check-in
         env:
@@ -22,7 +22,7 @@ jobs:
           SLOT: ${{ github.event.schedule }}
         run: |
           python3 - <<'PY'
-          import json,os,re,urllib.request
+          import json,os,re,urllib.request,urllib.error,time
           topic=os.environ["TOPIC"].strip()
           if not re.fullmatch(r"[A-Za-z0-9_-]{15,64}",topic): raise SystemExit("Missing reminder configuration")
           messages={"30 8 * * *":"Good morning. Your daily briefing is ready.",
@@ -31,7 +31,16 @@ jobs:
                     "":"Test from Jarvis. Cloud reminders are connected."}
           data={"topic":topic,"title":"Life Bot","message":messages[os.environ["SLOT"]]}
           req=urllib.request.Request("https://ntfy.sh/",json.dumps(data).encode(),{"Content-Type":"application/json"})
-          with urllib.request.urlopen(req,timeout=20) as r:
+          for delay in [30,90,None]:
+              try:
+                  r=urllib.request.urlopen(req,timeout=20)
+                  break
+              except urllib.error.HTTPError as e:
+                  if e.code!=429 or delay is None: raise
+                  print("Rate limited, waiting",delay)
+                  time.sleep(delay)
+          with r:
               if not json.load(r).get("id"): raise SystemExit("No receipt")
           print("ntfy accepted one reminder")
           PY
+
