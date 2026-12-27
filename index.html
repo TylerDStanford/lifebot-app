@@ -25,7 +25,7 @@ const save=()=>localStorage.setItem(K,JSON.stringify(S));
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=()=>day();const uid=()=>Math.random().toString(36).slice(2,9);
-if(!S.hub)S.hub=[['Spireborn Tales (YouTube)','views','https://studio.youtube.com'],['The_C0mpany (YouTube)','views','https://studio.youtube.com'],['Gumroad: Spireborn Tales','sales $','https://app.gumroad.com'],['Gumroad: The Company','sales $','https://app.gumroad.com'],['Roblox Creator Store','sales $','https://create.roblox.com']].map(([name,unit,url])=>({id:uid(),name,unit,url,val:'',note:'',upd:''}));
+if(!S.hub)S.hub=[['Gumroad: Spireborn Tales','sales $','https://app.gumroad.com'],['Gumroad: The Company','sales $','https://app.gumroad.com'],['Roblox Creator Store','sales $','https://create.roblox.com']].map(([name,unit,url])=>({id:uid(),name,unit,url,val:'',note:'',upd:''}));
 const logs=(t,d)=>S.logs.filter(l=>l.type===t&&(!d||l.date===d));
 const ago=n=>day(new Date(Date.now()-n*864e5));
 const add=(type,data)=>{S.logs.push({id:uid(),type,date:today(),ts:Date.now(),...data});save();render()};
@@ -75,7 +75,7 @@ function vToday(){
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
 function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
  return `<div class="card"><div class="row"><b class="sp">${g.name}</b><span class="mu">${g.current}/${g.target} ${g.unit||''}${g.deadline?' · by '+g.deadline:''}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
-function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. Tap a name to open it, update the number, done.</div>`+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${p.name}</a>`:p.name}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${p.unit}: ${p.val||'—'}" style="flex:1"><input id="n${p.id}" placeholder="note: ${p.note||''}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
+function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. YouTube updates itself daily; sales you type in.</div>`+(window.YT?Object.entries(YT.yt).map(([n,y])=>`<div class="card"><b>${n}</b><div class="row mu" style="margin-top:6px"><span>Last ${y.videos} videos: <b style="color:var(--tx)">${y.views.toLocaleString()}</b> views</span><span>newest ${y.newest.toLocaleString()}</span><span>best ${y.top.toLocaleString()}</span></div></div>`).join('')+`<div class="mu">as of ${YT.updated}</div>`:'')+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${p.name}</a>`:p.name}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${p.unit}: ${p.val||'—'}" style="flex:1"><input id="n${p.id}" placeholder="note: ${p.note||''}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
 window.hu=id=>{const p=S.hub.find(x=>x.id===id),v=$('#h'+id).value,n=$('#n'+id).value;if(v)p.val=v;if(n)p.note=n;p.upd=today();save();render()};
 window.ha=()=>{if(!$('#hn').value)return;S.hub.push({id:uid(),name:$('#hn').value,unit:$('#hl').value||'status',url:'',val:'',note:'',upd:''});save();render()};
 function vLog(){
@@ -108,6 +108,7 @@ window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(n
 window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);save();render()})};
 function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+fetch('stats.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{window.YT=j;render()}).catch(()=>{});
 render();notify();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notify()}});
 setInterval(()=>{notify();if(tab==='today')render()},6e4);
