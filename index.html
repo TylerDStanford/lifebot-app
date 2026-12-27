@@ -52,6 +52,7 @@ function nudges(){
  if(new Date().getDay()===0&&h>=17)n.push({id:'wk',m:"Sunday: do your weekly review."});
  return n.filter(x=>!(S.snooze[x.id]>Date.now()));
 }
+window.pasteSleep=async()=>{try{const h=parseFloat(await navigator.clipboard.readText());if(h>0&&h<24){add('sleep',{hours:h.toFixed(1)})}else alert('Clipboard has no sleep number yet')}catch(e){alert('Allow paste, or type it in the Log tab')}};
 window.snooze=id=>{S.snooze[id]=Date.now()+4*36e5;save();render()};
 function notify(){ if(!('Notification'in window)||Notification.permission!=='granted')return;
  const n=nudges();S.notified=S.notified||{};const k=today()+'|';
@@ -65,7 +66,7 @@ function vToday(){
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
  let o=`<h1>${g}, Tyler</h1><div class="mu">${new Date().toDateString()}</div>`;
- o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${x.m}</span><button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
+ o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${x.m}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
  if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+x.text).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
  o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${p.name.split(' (')[0]}: <b>${p.val}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
  o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $ 7d',net(7).toFixed(0))}</div>`;
@@ -109,9 +110,6 @@ window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t)
 function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
 fetch('stats.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{window.YT=j;render()}).catch(()=>{});
-(()=>{const q=new URLSearchParams(location.search),h=parseFloat(q.get('sleep'));
- if(h>0&&h<24&&!logs('sleep',today()).length){S.logs.push({id:uid(),type:'sleep',date:today(),ts:Date.now(),hours:h.toFixed(1),auto:'shortcut'});save()}
- if(q.has('sleep'))history.replaceState(null,'',location.pathname)})();
 render();notify();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notify()}});
 setInterval(()=>{notify();if(tab==='today')render()},6e4);
