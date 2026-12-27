@@ -1,0 +1,37 @@
+name: Life Bot reminders
+on:
+  schedule:
+    - cron: '30 8 * * *'
+      timezone: America/Denver
+    - cron: '0 13 * * *'
+      timezone: America/Denver
+    - cron: '30 20 * * *'
+      timezone: America/Denver
+  workflow_dispatch:
+permissions: {}
+concurrency: life-bot-alerts
+jobs:
+  notify:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send generic check-in
+        env:
+          TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SLOT: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,urllib.request
+          topic=os.environ["TOPIC"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9_-]{15,64}",topic): raise SystemExit("Missing reminder configuration")
+          messages={"30 8 * * *":"Good morning. Your daily briefing is ready.",
+                    "0 13 * * *":"Midday check-in. What have you made progress on?",
+                    "30 20 * * *":"Time to review today and plan tomorrow.",
+                    "":"Test from Jarvis. Cloud reminders are connected."}
+          data={"topic":topic,"title":"Life Bot","message":messages[os.environ["SLOT"]]}
+          req=urllib.request.Request("https://ntfy.sh/",json.dumps(data).encode(),{"Content-Type":"application/json"})
+          with urllib.request.urlopen(req,timeout=20) as r:
+              if not json.load(r).get("id"): raise SystemExit("No receipt")
+          print("ntfy accepted one reminder")
+          PY
