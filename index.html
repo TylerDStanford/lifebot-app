@@ -109,6 +109,9 @@ window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t)
 function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
 fetch('stats.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{window.YT=j;render()}).catch(()=>{});
+(()=>{const q=new URLSearchParams(location.search),h=parseFloat(q.get('sleep'));
+ if(h>0&&h<24&&!logs('sleep',today()).length){S.logs.push({id:uid(),type:'sleep',date:today(),ts:Date.now(),hours:h.toFixed(1),auto:'shortcut'});save()}
+ if(q.has('sleep'))history.replaceState(null,'',location.pathname)})();
 render();notify();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notify()}});
 setInterval(()=>{notify();if(tab==='today')render()},6e4);

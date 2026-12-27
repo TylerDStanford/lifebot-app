@@ -1,5 +1,5 @@
 import json,re,time,urllib.request,datetime,os
-CH={"Spireborn Tales (YouTube)":"UCbpYd9f2xOxk-u8O1tVcCNQ","The_C0mpany (YouTube)":"UCRu9p6Rx1o4VPuz9-_xtj6Q"}
+CH={"Spireborn Tales (YouTube)":"UCbpYd9f2xOxk-u8O1tVcCNQ"}
 old=json.load(open("stats.json")) if os.path.exists("stats.json") else {"yt":{}}
 out={"updated":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),"yt":old["yt"]}
 for n,c in CH.items():
