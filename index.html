@@ -52,7 +52,10 @@ function nudges(){
  if(new Date().getDay()===0&&h>=17)n.push({id:'wk',m:"Sunday: do your weekly review."});
  return n.filter(x=>!(S.snooze[x.id]>Date.now()));
 }
-window.pasteSleep=async()=>{try{const h=parseFloat(await navigator.clipboard.readText());if(h>0&&h<24){add('sleep',{hours:h.toFixed(1)})}else alert('Clipboard has no sleep number yet')}catch(e){alert('Allow paste, or type it in the Log tab')}};
+const dur=t=>{t=String(t).toLowerCase();let m=0,f=false;for(const[r,k]of[[/([\d.]+)\s*h/,60],[/([\d.]+)\s*m/,1],[/([\d.]+)\s*s/,1/60]]){const x=t.match(r);if(x){m+=parseFloat(x[1])*k;f=true}}return f?m/60:parseFloat(t)};
+window.syncSleep=async()=>{const tp=S.sleepTopic;if(!tp)return;try{const r=await fetch('https://ntfy.sh/'+tp+'/json?poll=1&since=all');const L=(await r.text()).trim().split('\n').filter(Boolean).map(JSON.parse).filter(m=>m.event==='message');let ch=0;S.synced=S.synced||{};L.forEach(m=>{if(S.synced[m.id])return;S.synced[m.id]=1;const h=dur(m.message),d=day(new Date(m.time*1000));if(h>0&&h<24&&!S.logs.some(l=>l.type==='sleep'&&l.date===d)){S.logs.push({id:uid(),type:'sleep',date:d,ts:m.time*1000,hours:h.toFixed(1),auto:'shortcut'});ch=1}});if(ch){save();render()}}catch(e){}};
+window.setTopic=()=>{S.sleepTopic=$('#st').value.trim();save();syncSleep();render()};
+window.pasteSleep=async()=>{try{const h=dur(await navigator.clipboard.readText());if(h>0&&h<24){add('sleep',{hours:h.toFixed(1)})}else alert('Clipboard has no sleep number yet')}catch(e){alert('Allow paste, or type it in the Log tab')}};
 window.snooze=id=>{S.snooze[id]=Date.now()+4*36e5;save();render()};
 function notify(){ if(!('Notification'in window)||Notification.permission!=='granted')return;
  const n=nudges();S.notified=S.notified||{};const k=today()+'|';
@@ -104,14 +107,16 @@ function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
  const days=new Set(S.logs.filter(x=>x.date>=ago(6)).map(x=>x.date)).size;
  return `<h1>Weekly review</h1><div class="grid">${stat('Days logged',days+'/7')}${stat('Avg sleep',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Avg mood',mo.length?avg(mo).toFixed(1):'—')}${stat('Workouts',r('workout').length)}${stat('Project hrs',r('code').reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $',net(7).toFixed(0))}</div>
  <h2>Tasks done this week</h2><div class="card">${S.todos.filter(x=>x.done).length} completed total · ${S.todos.filter(x=>!x.done).length} open</div>
+ <h2>Automatic sleep</h2><div class="card"><div class="mu">Sleep topic (from your Shortcut): ${S.sleepTopic?'set ✔':'not set'}</div><div class="row" style="margin-top:8px"><input id="st" placeholder="paste topic name" value="${S.sleepTopic||''}" style="flex:1"><button onclick="setTopic()">Save</button></div></div>
  <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
 window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
 window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);save();render()})};
 function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
 fetch('stats.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{window.YT=j;render()}).catch(()=>{});
+syncSleep();
 render();notify();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notify()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSleep();render();notify()}});
 setInterval(()=>{notify();if(tab==='today')render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
