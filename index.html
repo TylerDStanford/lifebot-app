@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.svg">
+<title>Life Bot</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--tx:#e8eaed;--mu:#8b93a1;--ac:#5eead4;--wa:#fbbf24;--rd:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:80px}
+main{max-width:560px;margin:auto;padding:16px}h1{font-size:22px;margin:4px 0 2px}h2{font-size:14px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}.nudge{border-left:4px solid var(--wa)}.nudge.hot{border-color:var(--rd)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.mu{color:var(--mu);font-size:13px}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #2c313b;background:#12151a;color:var(--tx);padding:10px}
+button{background:var(--ac);color:#06201c;border:0;font-weight:600}button.g{background:#2a2f39;color:var(--tx)}
+input{width:100%}.bar{height:8px;background:#2a2f39;border-radius:6px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:var(--ac)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#12151aee;display:flex;border-top:1px solid #2c313b;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:14px 0;font-size:13px}nav button.on{color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat b{font-size:24px;display:block}
+.done{text-decoration:line-through;color:var(--mu)}
+</style></head><body><main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const K='lifebot.v1';
+let S=JSON.parse(localStorage.getItem(K)||'null')||{logs:[],todos:[],goals:[],snooze:{}};
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const $=s=>document.querySelector(s);
+const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const today=()=>day();const uid=()=>Math.random().toString(36).slice(2,9);
+if(!S.hub)S.hub=[['Spireborn Tales (YouTube)','views','https://studio.youtube.com'],['The_C0mpany (YouTube)','views','https://studio.youtube.com'],['Gumroad: Spireborn Tales','sales $','https://app.gumroad.com'],['Gumroad: The Company','sales $','https://app.gumroad.com'],['Roblox Creator Store','sales $','https://create.roblox.com']].map(([name,unit,url])=>({id:uid(),name,unit,url,val:'',note:'',upd:''}));
+const logs=(t,d)=>S.logs.filter(l=>l.type===t&&(!d||l.date===d));
+const ago=n=>day(new Date(Date.now()-n*864e5));
+const add=(type,data)=>{S.logs.push({id:uid(),type,date:today(),ts:Date.now(),...data});save();render()};
+let tab='today';
+const tabs=[['today','Today'],['hub','Hub'],['log','Log'],['goals','Goals'],['todo','To-do'],['review','Review']];
+$('#nav').innerHTML=tabs.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+$('#nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+// ---- nudges: the "you forgot" engine
+function nudges(){
+ const h=new Date().getHours(),t=today(),n=[];
+ const hasToday=ty=>logs(ty,t).length>0;
+ const lastDays=(ty)=>{const l=logs(ty).map(x=>x.date).sort().pop();return l?Math.round((new Date(t)-new Date(l))/864e5):999};
+ if(h>=7&&S.hub.some(p=>p.upd!==t))n.push({id:'hub',m:`Morning check: ${S.hub.filter(p=>p.upd!==t).length} hub projects not updated today.`});
+ if(h>=9&&!hasToday('sleep'))n.push({id:'sleep',m:"You haven't logged last night's sleep."});
+ if(h>=13&&!hasToday('meal'))n.push({id:'meal',m:"No meal logged yet today. What did you eat?"});
+ if(h>=17&&!hasToday('code'))n.push({id:'code',m:"No coding/project time logged today."});
+ if(h>=20&&!hasToday('mood'))n.push({id:'mood',m:"Evening check-in: how was your day?"});
+ if(h>=20&&!hasToday('money'))n.push({id:'money',m:"Any spending or income to log today?"});
+ if(lastDays('workout')>=3&&logs('workout').length>0)n.push({id:'wo',m:`No workout in ${lastDays('workout')} days.`});
+ S.todos.filter(x=>!x.done&&x.due&&x.due<t).forEach(x=>n.push({id:'od'+x.id,hot:1,m:`Overdue: ${x.text} (due ${x.due})`}));
+ S.todos.filter(x=>!x.done&&x.due===t).forEach(x=>n.push({id:'td'+x.id,m:`Due today: ${x.text}`}));
+ S.goals.forEach(g=>{const l=(g.hist||[]).slice(-1)[0];const d=l?(Date.now()-l.ts)/864e5:(Date.now()-g.created)/864e5;
+  if(d>=7)n.push({id:'g'+g.id,m:`Goal "${g.name}" hasn't moved in ${Math.floor(d)} days.`})});
+ if(new Date().getDay()===0&&h>=17)n.push({id:'wk',m:"Sunday: do your weekly review."});
+ return n.filter(x=>!(S.snooze[x.id]>Date.now()));
+}
+window.snooze=id=>{S.snooze[id]=Date.now()+4*36e5;save();render()};
+function notify(){ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ const n=nudges();S.notified=S.notified||{};const k=today()+'|';
+ n.forEach(x=>{if(!S.notified[k+x.id]){S.notified[k+x.id]=1;new Notification('Life Bot',{body:x.m,icon:'icon.svg'})}});save()}
+window.askNotif=()=>Notification.requestPermission().then(render);
+// ---- views
+const stat=(l,v)=>`<div class="card stat"><span class="mu">${l}</span><b>${v}</b></div>`;
+const avg=a=>a.length?(a.reduce((s,x)=>s+x,0)/a.length):0;
+function vToday(){
+ const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
+ const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
+ const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
+ let o=`<h1>${g}, Tyler</h1><div class="mu">${new Date().toDateString()}</div>`;
+ o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${x.m}</span><button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
+ if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+x.text).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
+ o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${p.name.split(' (')[0]}: <b>${p.val}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
+ o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $ 7d',net(7).toFixed(0))}</div>`;
+ o+=`<h2>Goals</h2>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one in the Goals tab.</div>');
+ if(!('Notification'in window)||Notification.permission!=='granted')o+=`<div class="card mu">Alerts only fire while the app is open. <button class="g" onclick="askNotif()">Enable notifications</button></div>`;
+ return o}
+const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
+function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
+ return `<div class="card"><div class="row"><b class="sp">${g.name}</b><span class="mu">${g.current}/${g.target} ${g.unit||''}${g.deadline?' · by '+g.deadline:''}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
+function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. Tap a name to open it, update the number, done.</div>`+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${p.name}</a>`:p.name}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${p.unit}: ${p.val||'—'}" style="flex:1"><input id="n${p.id}" placeholder="note: ${p.note||''}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
+window.hu=id=>{const p=S.hub.find(x=>x.id===id),v=$('#h'+id).value,n=$('#n'+id).value;if(v)p.val=v;if(n)p.note=n;p.upd=today();save();render()};
+window.ha=()=>{if(!$('#hn').value)return;S.hub.push({id:uid(),name:$('#hn').value,unit:$('#hl').value||'status',url:'',val:'',note:'',upd:''});save();render()};
+function vLog(){
+ const f=(t,title,fields,extra='')=>`<div class="card"><b>${title}</b><div class="row" style="margin-top:8px">${fields}<button onclick="L('${t}',this)">Log</button></div>${extra}</div>`;
+ const i=(n,p,ty='number')=>`<input data-k="${n}" type="${ty}" step="any" placeholder="${p}" style="flex:1;min-width:90px">`;
+ return `<h1>Quick log</h1><div class="mu">Takes 5 seconds each. Hours: sleep is for last night.</div><h2>Body</h2>`+
+ f('sleep','😴 Sleep',i('hours','hours slept'))+f('workout','🏋️ Workout',i('kind','what','text')+i('mins','minutes'))+
+ f('meal','🍜 Meal',i('what','what you ate','text'))+f('mood','🙂 Mood',i('score','1-5')+i('note','note','text'))+
+ `<h2>Work & money</h2>`+f('code','💻 Project time',i('hours','hours')+i('what','on what','text'))+
+ f('money','💵 Money (− spend, + income)',i('amount','e.g. -12.50')+i('note','note','text'))+
+ `<h2>History</h2>`+S.logs.slice(-12).reverse().map(l=>`<div class="card row"><span class="sp">${l.type} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>v).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
+window.L=(t,b)=>{const d={};b.parentNode.querySelectorAll('input').forEach(x=>{if(x.value)d[x.dataset.k]=x.value});if(!Object.keys(d).length)return;add(t,d);tab='today';render()};
+window.del=id=>{S.logs=S.logs.filter(l=>l.id!==id);save();render()};
+function vGoals(){return `<h1>Goals</h1>`+S.goals.map(g=>goalCard(g)+`<div class="row" style="margin:-4px 0 12px"><input id="a${g.id}" type="number" placeholder="add progress" style="flex:1"><button onclick="prog('${g.id}')">+</button><button class="g" onclick="delG('${g.id}')">✕</button></div>`).join('')+
+ `<h2>New goal</h2><div class="card"><input id="gn" placeholder="Goal (e.g. First $1,000 online)"><div class="row" style="margin-top:8px"><input id="gt" type="number" placeholder="target" style="flex:1"><input id="gu" placeholder="unit ($, hrs…)" style="flex:1"></div><input id="gd" type="date" style="margin-top:8px"><button style="margin-top:8px" onclick="newG()">Add goal</button></div>`}
+window.newG=()=>{if(!$('#gn').value||!$('#gt').value)return;S.goals.push({id:uid(),name:$('#gn').value,target:+$('#gt').value,unit:$('#gu').value,deadline:$('#gd').value,current:0,created:Date.now(),hist:[]});save();render()};
+window.prog=id=>{const v=+$('#a'+id).value;if(!v)return;const g=S.goals.find(x=>x.id===id);g.current+=v;(g.hist=g.hist||[]).push({ts:Date.now(),v});save();render()};
+window.delG=id=>{if(confirm('Delete goal?')){S.goals=S.goals.filter(g=>g.id!==id);save();render()}};
+function vTodo(){return `<h1>To-do</h1><div class="card"><input id="tt" placeholder="New task"><div class="row" style="margin-top:8px"><input id="td" type="date" style="flex:1"><button onclick="newT()">Add</button></div></div>`+
+ S.todos.filter(x=>!x.done).concat(S.todos.filter(x=>x.done).slice(-5)).map(x=>`<div class="card row"><button class="g" onclick="tog('${x.id}')">${x.done?'↺':'✓'}</button><span class="sp ${x.done?'done':''}">${x.text}<br><span class="mu">${x.due||''}</span></span></div>`).join('')}
+window.newT=()=>{if(!$('#tt').value)return;S.todos.push({id:uid(),text:$('#tt').value,due:$('#td').value});save();render()};
+window.tog=id=>{const x=S.todos.find(t=>t.id===id);x.done=!x.done;save();render()};
+function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
+ const sl=r('sleep').map(x=>+x.hours),mo=r('mood').map(x=>+x.score);
+ const days=new Set(S.logs.filter(x=>x.date>=ago(6)).map(x=>x.date)).size;
+ return `<h1>Weekly review</h1><div class="grid">${stat('Days logged',days+'/7')}${stat('Avg sleep',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Avg mood',mo.length?avg(mo).toFixed(1):'—')}${stat('Workouts',r('workout').length)}${stat('Project hrs',r('code').reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $',net(7).toFixed(0))}</div>
+ <h2>Tasks done this week</h2><div class="card">${S.todos.filter(x=>x.done).length} completed total · ${S.todos.filter(x=>!x.done).length} open</div>
+ <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
+window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
+window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);save();render()})};
+function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+render();notify();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notify()}});
+setInterval(()=>{notify();if(tab==='today')render()},6e4);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
