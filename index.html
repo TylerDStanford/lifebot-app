@@ -27,23 +27,20 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .chips{display:flex;gap:16px;flex-wrap:wrap}.question{color:#94dbd3;text-align:right}
 .assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
-</style></head><body><main id="app"></main>
-<nav id="nav"></nav><script src="jarvis.js"></script>
+</style><link rel="stylesheet" href="studio.css"></head><body><main id="app"></main>
+<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script>
 <script>
-const K='lifebot.v1';
-let S=JSON.parse(localStorage.getItem(K)||'null')||{logs:[],todos:[],goals:[],snooze:{}};
-const save=()=>localStorage.setItem(K,JSON.stringify(S));
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=()=>day();const uid=()=>Math.random().toString(36).slice(2,9);
 if(!S.hub)S.hub=[['Gumroad: Spireborn Tales','sales $','https://app.gumroad.com'],['Gumroad: The Company','sales $','https://app.gumroad.com'],['Roblox Creator Store','sales $','https://create.roblox.com']].map(([name,unit,url])=>({id:uid(),name,unit,url,val:'',note:'',upd:''}));
 const logs=(t,d)=>S.logs.filter(l=>l.type===t&&(!d||l.date===d));
-const ago=n=>day(new Date(Date.now()-n*864e5));
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)};
 const add=(type,data)=>{S.logs.push({id:uid(),type,date:today(),ts:Date.now(),...data});save();render()};
 let tab='today';
 const tabs=[['today','Today'],['hub','Hub'],['log','Log'],['goals','Goals'],['todo','To-do'],['review','Review']];
 $('#nav').innerHTML=tabs.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
-$('#nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('#nav').onclick=e=>{if(e.target.dataset.t){go(e.target.dataset.t)}};
 // ---- nudges: the "you forgot" engine
 function nudges(){
  const h=new Date().getHours(),t=today(),n=[];
@@ -76,11 +73,11 @@ function vToday(){
  const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
- let o=`<h1>${g}, Tyler</h1><div class="mu">${new Date().toDateString()}</div>`+briefing()+bedCard();
+ let o=hero()+briefing()+daily()+bedCard();
  o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
  if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
  o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${esc(p.name.split(' (')[0])}: <b>${esc(p.val)}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
- o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $ 7d',net(7).toFixed(0))}</div>`;
+ o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Unclassified net 7d',net(7).toFixed(0))}</div>`;
  o+=`<h2>Goals</h2>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one in the Goals tab.</div>');
  return o}
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
@@ -96,10 +93,10 @@ function vLog(){
  f('sleep','😴 Sleep',i('hours','hours slept'))+f('workout','🏋️ Workout',i('kind','what','text')+i('mins','minutes'))+
  f('meal','🍜 Meal',i('what','what you ate','text'))+f('mood','🙂 Mood',i('score','1-5')+i('note','note','text'))+
  `<h2>Work & money</h2>`+f('code','💻 Project time',i('hours','hours')+i('what','on what','text'))+
- f('money','💵 Money (− spend, + income)',i('amount','e.g. -12.50')+i('note','note','text'))+
- `<h2>History</h2>`+S.logs.slice(-12).reverse().map(l=>`<div class="card row"><span class="sp">${l.type} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>esc(v)).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
+ f('money','💵 Other cash flow · use Hub for business',i('amount','e.g. -12.50')+i('note','note','text'))+
+ `<h2>History</h2>`+S.logs.filter(x=>x.type!=='memory').slice(-50).reverse().map(l=>`<div class="card row"><span class="sp">${esc(l.type)} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>esc(v)).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
 window.L=(t,b)=>{const d={};b.parentNode.querySelectorAll('input').forEach(x=>{if(x.value)d[x.dataset.k]=x.value});if(!Object.keys(d).length)return;add(t,d);tab='today';render()};
-window.del=id=>{S.logs=S.logs.filter(l=>l.id!==id);save();render()};
+window.del=id=>{if(!confirm('Remove this entry?'))return;S.logs=S.logs.filter(l=>l.id!==id);save();render()};
 function vGoals(){return `<h1>Goals</h1>`+S.goals.map(g=>goalCard(g)+`<div class="row" style="margin:-4px 0 12px"><input id="a${g.id}" type="number" placeholder="add progress" style="flex:1"><button onclick="prog('${g.id}')">+</button><button class="g" onclick="delG('${g.id}')">✕</button></div>`).join('')+
  `<h2>New goal</h2><div class="card"><input id="gn" placeholder="Goal (e.g. First $1,000 online)"><div class="row" style="margin-top:8px"><input id="gt" type="number" placeholder="target" style="flex:1"><input id="gu" placeholder="unit ($, hrs…)" style="flex:1"></div><input id="gd" type="date" style="margin-top:8px"><button style="margin-top:8px" onclick="newG()">Add goal</button></div>`}
 window.newG=()=>{if(!$('#gn').value||!$('#gt').value)return;S.goals.push({id:uid(),name:$('#gn').value,target:+$('#gt').value,unit:$('#gu').value,deadline:$('#gd').value,current:0,created:Date.now(),hist:[]});save();render()};
@@ -108,17 +105,17 @@ window.delG=id=>{if(confirm('Delete goal?')){S.goals=S.goals.filter(g=>g.id!==id
 function vTodo(){return `<h1>To-do</h1><div class="card"><input id="tt" placeholder="New task"><div class="row" style="margin-top:8px"><input id="td" type="date" style="flex:1"><button onclick="newT()">Add</button></div></div>`+
  S.todos.filter(x=>!x.done).concat(S.todos.filter(x=>x.done).slice(-5)).map(x=>`<div class="card row"><button class="g" onclick="tog('${x.id}')">${x.done?'↺':'✓'}</button><span class="sp ${x.done?'done':''}">${esc(x.text)}<br><span class="mu">${x.due||''}</span></span></div>`).join('')}
 window.newT=()=>{if(!$('#tt').value)return;S.todos.push({id:uid(),text:$('#tt').value,due:$('#td').value});save();render()};
-window.tog=id=>{const x=S.todos.find(t=>t.id===id);x.done=!x.done;save();render()};
+window.tog=id=>{const x=S.todos.find(t=>t.id===id);x.done=!x.done;x.completed=x.done?today():null;save();render()};
 function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
  const sl=r('sleep').map(x=>+x.hours),mo=r('mood').map(x=>+x.score);
  const days=new Set(S.logs.filter(x=>x.date>=ago(6)).map(x=>x.date)).size;
- return `<h1>Weekly review</h1><div class="grid">${stat('Days logged',days+'/7')}${stat('Avg sleep',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Avg mood',mo.length?avg(mo).toFixed(1):'—')}${stat('Workouts',r('workout').length)}${stat('Project hrs',r('code').reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Net $',net(7).toFixed(0))}</div>
- <h2>Tasks done this week</h2><div class="card">${S.todos.filter(x=>x.done).length} completed total · ${S.todos.filter(x=>!x.done).length} open</div>
+ return `<h1>Weekly review</h1><div class="grid">${stat('Days logged',days+'/7')}${stat('Avg sleep',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Avg mood',mo.length?avg(mo).toFixed(1):'—')}${stat('Workouts',r('workout').length)}${stat('Project hrs',r('code').reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Unclassified net',net(7).toFixed(0))}</div>
+ <h2>Tasks overall</h2><div class="card">${S.todos.filter(x=>x.done).length} completed total · ${S.todos.filter(x=>!x.done).length} open</div>
  <h2>Sleep without a watch</h2><div class="card">Tap Going to bed on Today and I’m up when you wake. This is time in bed only. If you have a sleep estimate, type or dictate “I slept 7 hours 15 minutes” to Jarvis.</div><h2>Optional legacy Shortcut sync</h2><div class="mu">Only for existing Shortcuts. This sends sleep duration through ntfy. Leave blank for phone-only logging.</div><div class="card"><div class="mu">Sleep topic (from your Shortcut): ${S.sleepTopic?'set ✔':'not set'}</div><div class="row" style="margin-top:8px"><input id="st" placeholder="paste topic name" type="password" autocomplete="off" style="flex:1"><button onclick="setTopic()">Save</button></div></div>
  <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
 window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
-window.imp=i=>{const f=i.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);save();render()})};
-function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=v();
+window.imp=importData;
+function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=({log:tracker,hub:money,review:memoryPanel}[tab]?.()||'')+v();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
 loadStats();
 syncSleep();

@@ -18,24 +18,36 @@ function briefing(){
  <div class="mu">${S.todos.filter(x=>!x.done).length} open tasks · ${ideas.length} ideas · ${logs('workout',today()).length?'Workout logged':'No workout yet'}</div></section>
  <section class="card assistant"><div class="row"><b class="sp">Jarvis</b><button class="link" onclick="showHelp()">Commands</button></div>
  <div id="messages" aria-live="polite">${(S.chat||[]).slice(-2).map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What would you like to remember or change?</p>'}</div>
- <form id="ask" class="row" onsubmit="askJarvis(event)"><input class="sp" aria-label="Message Jarvis" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button>Send</button></form>
+ <form id="ask" class="row" onsubmit="askJarvis(event)"><input class="sp" aria-label="Message Jarvis" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button type="button" class="g" onclick="dictate()">Mic</button><button>Send</button></form>
  <div class="chips"><button onclick="prefill('Idea: ')">+ Idea</button><button onclick="prefill('Remind me to ')">+ Task</button><button onclick="reply('Brief me')">Brief me</button></div>
  <div class="mu">Local commands · use the keyboard mic to dictate</div></section>
  <details class="card" ${ideas.length?'':'hidden'}><summary>Ideas for later (${ideas.length})</summary>${ideas.map((i,n)=>`<p>${esc(i.text)}</p><button class="g" onclick="ideaTask(${n})">Turn into task</button>`).join('')}</details>`
 }
 function prefill(text){const input=$('#ask input');input.value=text;input.focus()}
 function showHelp(){
- $('#messages').textContent='Try “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
+ $('#messages').textContent='Try “My rank”, “Macros”, “Remember that I prefer evening lifts”, “Show my notes”, “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
 }
 function ideaTask(n){const item=S.ideas.splice(n,1)[0];S.todos.push({id:uid(),text:item.text,due:''});save();render()}
 function askJarvis(e){e.preventDefault();reply($('#ask input').value)}
 function reply(input){
  const q=input.trim();if(!q)return;
  const answer=interpret(q.replace(/^(?:hey )?jarvis[, ]+/i,'').replace(/[.!?]+$/,''));
- S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render()
+ S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render();speak(answer)
 }
 function interpret(q){
  let m;
+ if(/^remember(?: that)?[: ,]+/i.test(q)){
+  const note=q.replace(/^remember(?: that)?[: ,]+/i,'').trim()
+  if(!note)return 'What should I remember?'
+  S.logs.push({id:uid(),date:today(),ts:Date.now(),type:'memory',note})
+  return 'Saved on this device. Manage notes in Review.'
+ }
+ if(/^(what do you remember|show memory|show my notes)$/i.test(q))return logs('memory').slice(-3).map(x=>x.note).join(' • ')||'No notes saved yet.'
+ if(/^(what is my rank|my rank|rank)$/i.test(q)){const p=progress();return 'Rank '+p.rank+', level '+p.level+' with '+p.xp+' XP.'}
+ if(/^(macros|nutrition|how much protein today)$/i.test(q)){
+  const m=logs('meal',today()),sum=k=>m.reduce((n,l)=>n+(+l[k]||0),0)
+  return 'Logged today: '+sum('kcal')+' calories and '+sum('protein')+' g protein.'
+ }
  if(/[<>]/.test(q))return 'Please leave angle brackets out of commands.';
  if((m=q.match(/^(?:idea|save (?:an? |this )?idea|remember(?: that)?|new idea|i have an idea)[: ,]+(.+)/i))){
    (S.ideas??=[]).unshift({text:m[1],date:today()});return 'Saved for later. Open Ideas below to turn it into a task.'
