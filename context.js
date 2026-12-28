@@ -6,8 +6,6 @@ function antSummary(){
  const recent=S.logs.filter(r=>r.date>=ago(6)&&r.date<=today())
  const meals=logs('meal',today())
  const sum=(list,k)=>+list.reduce((n,r)=>n+(Number(r[k])||0),0).toFixed(2)
- const ledger=logs('ledger').filter(r=>r.date.startsWith(today().slice(0,4))&&r.date<=today())
- const amount=c=>sum(ledger.filter(r=>r.category===c),'amount')
  const weight=logs('weight').at(-1)
  const lift=logs('lift').at(-1)
  const {stats,video,business}=planData()
@@ -21,7 +19,7 @@ function antSummary(){
   goalsNameCurrentTargetUnitDue:S.goals.slice(-12).map(goal),
   openTasksAndDueDates:S.todos.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,8).map(t=>[compact(t.text),compact(t.due,10)]),
   projects:S.hub.slice(-7).map(p=>[compact(p.name,55),compact(p.val,55),compact(p.unit,20),compact(p.note,70),compact(p.upd,10)]),
-  loggedYearToDateUSD:{businessRevenue:amount('Revenue'),businessCosts:amount('Expense'),businessProfit:+(amount('Revenue')-amount('Expense')).toFixed(2),jobIncome:amount('Job')},
+  loggedYearToDateUSD:financeContext(),
   activity:{trainingDaysLast7:new Set(recent.filter(r=>['workout','pt','lift'].includes(r.type)).map(r=>r.date)).size,
    lastLift:lift&&[lift.date,compact(lift.exercise,40),Number(lift.lb),Number(lift.reps)],
    weightLb:weight&&[weight.date,Number(weight.lb)],lastSleepHours:Number(lastSleep()?.hours)||null,
@@ -39,6 +37,7 @@ function antPayload(){
  const context=choices.records?antSummary():null
  const history=choices.history?aiTurns().slice(-4).map(m=>[compact(m.q,250),compact(m.a,450)]):[]
  const size=()=>utf.encode(JSON.stringify({context,history})).length
+ while(size()>6300&&context?.loggedYearToDateUSD.projectSalesRefundsCostsFeesNet.length>4)context.loggedYearToDateUSD.projectSalesRefundsCostsFeesNet.pop()
  while(size()>6300&&history.length>1)history.shift()
  if(context)for(const key of ['projects','ideas','savedNotes','openTasksAndDueDates','goalsNameCurrentTargetUnitDue','morningPlan']){
   while(size()>6300&&context[key].length>1)context[key].pop()

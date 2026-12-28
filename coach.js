@@ -25,6 +25,7 @@ function agenda(){
  if(!y&&!l)return ''
  const section=(key,n,title,task,source,detail)=>`<article><small>${n}</small><h3>${title}</h3><p>${esc(task)}</p><details><summary>Why this task?</summary><p>${esc(detail)}</p>${source}</details><button class="link" onclick="reply('Add ${key} task')">${S.todos.some(t=>t.text===task&&t.due===today())?'On today’s list ✓':'+ Add to today'}</button></article>`
  return `<section class="focus"><div class="row"><b class="sp">Morning focus</b><button class="link" onclick="go('chat')">Ask Ant ↗</button></div>
+ <p id="moneyAdvice" class="mu">${esc(accounts().focus)}</p>
  ${y?section('video','01   /   35 MIN','Test a stronger opening',video,`<a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=${encodeURIComponent(y.top[0])}">Top upload ↗</a> · ${esc(y.asof)}`,stats+' Compare 24-hour views after posting. Upload ages differ, so total views alone cannot explain performance.') :''}
  ${l?section('business','02   /   25 MIN','Test a business idea',business,`<a target="_blank" rel="noreferrer" href="https://news.ycombinator.com/item?id=${encodeURIComponent(l.id)}">Ask HN ↗</a> · ${esc(l.date)}`,l.h+' — A related question, not proof of paying demand. Spend nothing until someone shows interest.') :''}</section>`
 }
@@ -58,11 +59,8 @@ function coach(q){
   if(options.length===1)return coach(options[0]===video?'Add video task':'Add business task')
   return 'Which one? Say “Add video task” or “Add business task”.'
  }
- if(/^(?:how (?:much )?(?:did i make|am i doing financially)|profit|show (?:my )?money|business profit)$/i.test(q)){
-  const year=today().slice(0,4)
-  const total=k=>logs('ledger').filter(r=>r.date.startsWith(year)&&r.category===k).reduce((s,r)=>s+Number(r.amount),0)
-  const revenue=total('Revenue'),expenses=total('Expense')
-  return year+' business profit $'+(revenue-expenses).toFixed(2)+' · Revenue $'+revenue.toFixed(2)+' · Expenses $'+expenses.toFixed(2)+'\nJob income separately: $'+total('Job').toFixed(2)
+ if(/^(?:how (?:much )?(?:did i make|am i doing financially)|profit|show (?:my )?money|business profit|project profits|which project should i focus on)$/i.test(q)){
+  return financeReply()
  }
  if((m=q.match(/^add (?:the )?(video|business) task(?: to today)?$/i))){
   const text=m[1].toLowerCase()==='video'?video:business

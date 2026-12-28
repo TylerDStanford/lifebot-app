@@ -28,7 +28,7 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
 </style><link rel="stylesheet" href="studio.css"></head><body><main id="app"></main>
-<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script>
+<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script><script src="money.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
@@ -83,7 +83,7 @@ function vToday(){
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
 function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
  return `<div class="card"><div class="row"><b class="sp">${esc(g.name)}</b><span class="mu">${g.current}/${g.target} ${esc(g.unit||'')}${g.deadline?' · by '+g.deadline:''}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
-function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. YouTube checks recent uploads daily. Sales are entered manually.</div>`+(window.YT?Object.entries(YT.yt).map(([n,y])=>`<div class="card"><b>${n}</b><div class="row mu" style="margin-top:6px"><span>Last ${y.videos} videos: <b style="color:var(--tx)">${y.views.toLocaleString()}</b> views</span><span>newest ${y.newest.toLocaleString()}</span><span>best ${y.top.toLocaleString()}</span></div></div>`).join('')+`<div class="mu">as of ${YT.updated}</div>`:'')+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${esc(p.name)}</a>`:esc(p.name)}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${esc(p.unit)}: ${esc(p.val||'—')}" style="flex:1"><input id="n${p.id}" placeholder="note: ${esc(p.note||'')}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
+function vHub(){const t=today();return `<h1>Project hub</h1><div class="mu">Your morning check. YouTube checks recent uploads daily. Sales totals above include confirmed imports and manual entries.</div>`+(window.YT?Object.entries(YT.yt).map(([n,y])=>`<div class="card"><b>${n}</b><div class="row mu" style="margin-top:6px"><span>Last ${y.videos} videos: <b style="color:var(--tx)">${y.views.toLocaleString()}</b> views</span><span>newest ${y.newest.toLocaleString()}</span><span>best ${y.top.toLocaleString()}</span></div></div>`).join('')+`<div class="mu">as of ${YT.updated}</div>`:'')+S.hub.map(p=>{const old=p.upd!==t;return `<div class="card"><div class="row"><b class="sp">${p.url?`<a href="${p.url}" target="_blank" style="color:var(--ac)">${esc(p.name)}</a>`:esc(p.name)}</b><span class="mu">${p.upd?(old?'updated '+p.upd:'✔ today'):'never'}</span></div><div class="row" style="margin-top:8px"><input id="h${p.id}" placeholder="${esc(p.unit)}: ${esc(p.val||'—')}" style="flex:1"><input id="n${p.id}" placeholder="note: ${esc(p.note||'')}" style="flex:2"><button onclick="hu('${p.id}')">Save</button></div></div>`}).join('')+`<h2>Add project</h2><div class="card row"><input id="hn" placeholder="Name" style="flex:2"><input id="hl" placeholder="metric" style="flex:1"><button onclick="ha()">Add</button></div>`}
 window.hu=id=>{const p=S.hub.find(x=>x.id===id),v=$('#h'+id).value,n=$('#n'+id).value;if(v)p.val=v;if(n)p.note=n;p.upd=today();save();render()};
 window.ha=()=>{if(!$('#hn').value)return;S.hub.push({id:uid(),name:$('#hn').value,unit:$('#hl').value||'status',url:'',val:'',note:'',upd:''});save();render()};
 function vLog(){
@@ -119,8 +119,8 @@ function render(){const v={chat:chatView,more:moreView,today:vToday,hub:vHub,log
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab||b.dataset.t==='more'&&['review','todo','goals'].includes(tab)))}
 loadStats();
 syncSleep();
-render();notify();pullReview();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
+render();notify();pullReview();syncMoney();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncMoney();pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
 setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('details[open]'))render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

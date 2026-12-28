@@ -1,0 +1,96 @@
+const financeKey='ant.finance.v1'
+const receiptData=()=>JSON.parse(localStorage.getItem(financeKey)||'null')
+const usd=c=>((c<0?'-$':'$')+(Math.abs(c)/100).toFixed(2))
+let ledgerYear='',financeStatus='',financeBusy=false
+async function syncMoney(){
+ const code=localStorage.getItem(pairKey)
+ if(!code||financeBusy)return
+ financeBusy=true
+ const control=new AbortController(),timer=setTimeout(()=>control.abort(),14000)
+ try{
+  const raw=Uint8Array.from(code.match(/../g),x=>parseInt(x,16))
+  const label=utf.encode('finance')
+  const hash=await crypto.subtle.digest('SHA-256',new Uint8Array([...raw,...label]))
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  const response=await fetch('https://ntfy.sh/jf'+hexAI(hash).slice(0,40)+'/json?poll=1&since=all',{cache:'no-store',referrerPolicy:'no-referrer',signal:control.signal})
+  if(!response.ok)throw Error()
+  let best
+  for(const line of (await response.text()).trim().split('\n')){
+   try{
+    const bytes=Uint8Array.from(atob(JSON.parse(line).message),x=>x.charCodeAt(0))
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:label},key,bytes.slice(12))
+    const d=JSON.parse(new TextDecoder().decode(plain))
+    if(Array.isArray(d.rows)&&d.at>=(best?.at||0))best=d
+   }catch{}
+  }
+  if(!best)throw Error()
+  if(localStorage.getItem(pairKey)!==code)return
+  if(best.at>=(receiptData()?.at||0))localStorage.setItem(financeKey,JSON.stringify(best))
+  financeStatus=''
+ }catch{financeStatus='No fresh delivery. Showing saved records only.'}
+ finally{
+  clearTimeout(timer);financeBusy=false
+  const panel=document.querySelector('#moneySummary')
+  if(panel)panel.outerHTML=moneySummary()
+  const advice=document.getElementById('moneyAdvice')
+  if(advice)advice.textContent=accounts().focus
+ }
+}
+function accounts(year=today().slice(0,4)){
+ const source=receiptData(),by=new Map()
+ let job=0
+ function put(project,k,amount){
+  if(k==='Job'){job+=amount;return}
+  if(!['Revenue','Expense','Refund','Fee'].includes(k))return
+  const name=project||'Unassigned'
+  if(!by.has(name))by.set(name,{name,Revenue:0,Expense:0,Refund:0,Fee:0})
+  by.get(name)[k]+=amount
+ }
+ for(const [y,p,k,c] of source?.rows||[])if(y===year)put(p,k,c)
+ for(const r of logs('ledger'))if(r.date.startsWith(year)&&r.date<=today()&&!r.duplicate)put(r.project,r.category,Math.round(Number(r.amount)*100))
+ const rows=[...by.values()].map(r=>({...r,net:r.Revenue-r.Refund-r.Expense-r.Fee})).sort((a,b)=>b.net-a.net)
+ const total=k=>rows.reduce((n,r)=>n+r[k],0)
+ const revenue=total('Revenue')-total('Refund'),costs=total('Expense')+total('Fee')
+ const direct=rows.filter(r=>!['Shared overhead','Unassigned'].includes(r.name))
+ const lead=direct.find(r=>r.Revenue>0&&r.net>0)
+ const focus=lead?`${lead.name} has the highest positive recorded contribution (${usd(lead.net)} before shared costs). Check fees and hours before scaling.`:
+  direct.length?'No project shows positive contribution yet. Verify missing sales and costs before comparing projects.':'No project sales verified here yet. Check both storefronts for paid orders before choosing a winner.'
+ return {year,job,revenue,costs,net:revenue-costs,rows,focus,source}
+}
+function financeReply(){
+ const m=accounts()
+ return [m.year+' · Partial records only',...m.rows.map(r=>r.name+' · '+usd(r.net)),m.rows.length?'Recorded net '+usd(m.net):'No confirmed business records',m.focus,'Job income separately: '+usd(m.job)].join('\n')
+}
+function financeContext(){
+ const m=accounts()
+ return {coverage:'Partial, one email inbox plus local entries. Missing sales or costs are unknown. Do not infer actual income or profit per hour.',checked:m.source?.at?new Date(m.source.at*1000).toISOString():null,businessRevenue:m.rows.length?m.revenue/100:null,businessCosts:m.rows.length?m.costs/100:null,businessProfit:m.rows.length?m.net/100:null,jobIncome:m.job/100,projectSalesRefundsCostsFeesNet:m.rows.slice(0,10).map(r=>[compact(r.name,55),r.Revenue/100,r.Refund/100,r.Expense/100,r.Fee/100,r.net/100])}
+}
+function moneySummary(){
+ const m=accounts(ledgerYear||today().slice(0,4)),s=m.source
+ const years=[...new Set([today().slice(0,4),...logs('ledger').map(r=>r.date.slice(0,4)),...(s?.rows||[]).map(r=>r[0])])].sort().reverse()
+ return `<section id="moneySummary" class="card" style="overflow-wrap:anywhere">
+ <div class="row"><small class="sp">BUSINESS · ${m.year} · PARTIAL</small><button class="link" onclick="syncMoney()">Refresh</button></div>
+ ${years.length>1?`<select aria-label="Business year" onchange="ledgerYear=this.value;render()">${years.map(y=>`<option ${y===m.year?'selected':''}>${esc(y)}</option>`).join('')}</select>`:''}
+ <h1>${!m.rows.some(r=>r.Revenue)&&m.costs?usd(m.costs)+' recorded costs':m.rows.length?usd(m.net)+' profit on record':'No confirmed entries'}</h1>
+ <p>Net sales ${m.rows.some(r=>r.Revenue)?usd(m.revenue):'unverified'} · Costs ${usd(m.costs)}<br>Job pay ${usd(m.job)} · separate</p>
+ <p class="mu">${s?'Gmail checked '+new Date(s.at*1000).toLocaleString():'No inbox data received.'} · One inbox only. Missing records do not mean zero sales. ${esc(financeStatus)}</p>
+ ${m.rows.map(r=>`<div style="border-top:1px solid #315168;padding:12px 0"><div class="row"><b class="sp">${esc(r.name)}</b><b>${usd(r.net)}</b></div><small>Sales ${usd(r.Revenue)} · Refunds ${usd(r.Refund)}<br>Costs ${usd(r.Expense)} · Fees ${usd(r.Fee)}</small></div>`).join('')}
+ <p>${esc(m.focus)}</p>
+ ${s?.review?.length?`<details><summary>Pending review · all years · excluded</summary>${s.review.map(([v,c,n])=>`<p>${esc(v)} · ${n} entries · ${usd(c)}</p>`).join('')}</details>`:''}</section>`
+}
+function money(){
+ const names=new Set(['Unassigned','Shared overhead',...S.hub.map(p=>p.name),...(receiptData()?.rows||[]).map(r=>r[1])])
+ const choices=name=>Array.from(names,n=>`<option ${n===name?'selected':''}>${esc(n)}</option>`).join('')
+ return moneySummary()+`<section class="card"><details><summary>Record money</summary>
+ <p>Only add transactions missing from receipts. Use shared overhead for cross-project tools.</p>
+ ${form('ledger','<select name="category" aria-label="Category"><option>Revenue</option><option>Expense</option><option>Fee</option><option>Refund</option><option>Job</option></select><label>Project (ignored for job pay)<select name="project">'+choices('Unassigned')+'</select></label>'+txt('source','Source')+num('amount','Amount · USD','0.01','0.01'),'Record')}</details>
+ <details><summary>Reconcile manual entries</summary><p>Exclude matching receipts to avoid counting the same money twice.</p>
+ ${logs('ledger').filter(x=>x.category!=='Job').reverse().map(x=>`<p>${esc(x.date)} · ${esc(x.source)} · ${esc(x.category)} ${usd(Math.round(+x.amount*100))}</p><select aria-label="Assign project" onchange="assignMoney('${x.id}',this.value)">${choices(x.project)}</select><label><input type="checkbox" ${x.duplicate?'checked':''} onchange="assignMoney('${x.id}',null,this.checked)"> Already imported · exclude manual entry</label>`).join('')||'No manual business entries.'}</details></section>`
+}
+function assignMoney(id,name,duplicate){
+ const r=S.logs.find(x=>x.id===id&&x.type==='ledger')
+ if(!r)return
+ if(name===null)r.duplicate=duplicate
+ else r.project=name
+ save();render()
+}

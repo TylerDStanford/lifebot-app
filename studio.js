@@ -99,14 +99,6 @@ function tracker(){
  ${training()}
  <details class="card"><summary>School &amp; PT</summary>${form('study',txt('subject','What did you study?')+num('mins','Minutes'),'Log study')+form('pt',num('mins','PT minutes'),'Log PT')}</details>`
 }
-function money(){
- const rows=logs('ledger'),sum=k=>rows.filter(x=>x.category===k&&x.date.startsWith(String(new Date().getFullYear()))).reduce((s,x)=>s+Math.round(+x.amount*100),0)/100
- const profit=sum('Revenue')-sum('Expense')
- return `<section class="card"><small>BUSINESS · ${new Date().getFullYear()}</small><h1>$${profit.toFixed(2)} profit</h1>
- <p>Revenue $${sum('Revenue').toFixed(2)} · Costs $${sum('Expense').toFixed(2)}</p><p class="mu">Job pay $${sum('Job').toFixed(2)} · Excluded from profit</p>
- <details><summary>Record money</summary>${form('ledger','<select name="category" aria-label="Category"><option>Revenue</option><option>Expense</option><option>Job</option></select>'+txt('source','Source')+num('amount','Amount · USD','0.01','0.01'),'Record')}</details>
- <p class="mu">This device only. Older unclassified money logs stay in Review.</p></section>`
-}
 function memoryPanel(){
  return `<h1>Memory</h1><p class="mu">Notes stay in this browser. Separate from PC memory and scheduled prompts.</p>
  ${form('memory',txt('note','Add a note'),'Remember')}
