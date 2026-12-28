@@ -9,15 +9,19 @@ function viewsReport(){
  return ytRows().map(([n,v])=>n.split(' (')[0]+': '+v.views.toLocaleString()+' views across '+v.videos+' recent videos. Newest: '+v.newest.toLocaleString()+'.').join(' ')||'No channel data yet.'
 }
 function briefing(){
- const sl=lastSleep(), yt=ytRows()[0],ideas=S.ideas||[];
+ const sl=lastSleep(), yt=ytRows()[0],ideas=S.ideas||[], sample=planData().y;
  return `<section class="brief">
  <div class="row"><span class="sp eyebrow">DAILY BRIEF</span><button class="link" onclick="tab='hub';render()">Hub ↗</button></div>
  <div class="grid"><div><div class="label">${!sl&&S.inBed?.[today()]?"Time in bed":"Last night · sleep"}</div><strong>${hoursLabel(sl?.hours||S.inBed?.[today()])}</strong>
  <button class="link" onclick="tab='${sl?'log':'review'}';render()">${sl?(sl.auto?'Shortcut · details':'View log'):S.sleepTopic?'Check sync':'Sleep options'} ›</button></div>
- <div><div class="label">YouTube · recent views</div><strong>${yt?Number(yt[1].views).toLocaleString():'—'}</strong><div class="label">${yt?esc(yt[0].split(' (')[0]):'Waiting for data'}</div></div></div>
+ <div><div class="label">YouTube · recent views</div><strong>${sample?sample.total.toLocaleString():yt?Number(yt[1].views).toLocaleString():'—'}</strong><div class="label">${sample?esc(sample.asof):yt?esc(yt[0].split(' (')[0]):'Waiting for data'}</div></div></div>
  <div class="mu">${S.todos.filter(x=>!x.done).length} open tasks · ${ideas.length} ideas · ${logs('workout',today()).length?'Workout logged':'No workout yet'}</div></section>
- <section class="card assistant"><div class="row"><b class="sp">Jarvis</b><button class="link" onclick="showHelp()">Commands</button></div>
- <div id="messages" aria-live="polite">${(S.chat||[]).slice(-2).map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What would you like to remember or change?</p>'}</div>
+ `
+}
+function chatPanel(){
+ const ideas=S.ideas||[]
+ return `<section class="card assistant"><div class="row"><b class="sp">Jarvis</b><button class="link" onclick="showHelp()">Commands</button></div>
+ <div id="messages" aria-live="polite">${(S.chat||[]).slice(-6).map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What would you like to remember or change?</p>'}</div>
  <form id="ask" class="row" onsubmit="askJarvis(event)"><input class="sp" aria-label="Message Jarvis" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button type="button" class="g" onclick="dictate()">Mic</button><button>Send</button></form>
  <div class="chips"><button onclick="prefill('Idea: ')">+ Idea</button><button onclick="prefill('Remind me to ')">+ Task</button><button onclick="reply('Brief me')">Brief me</button></div>
  <div class="mu">Local commands · use the keyboard mic to dictate</div></section>
@@ -25,16 +29,17 @@ function briefing(){
 }
 function prefill(text){const input=$('#ask input');input.value=text;input.focus()}
 function showHelp(){
- $('#messages').textContent='Try “My rank”, “Macros”, “Remember that I prefer evening lifts”, “Show my notes”, “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
+ $('#messages').textContent='Try “Add goal Read 12 books”, “Add 1 to Read”, “Add video task”, “My rank”, “Macros”, “Remember that I prefer evening lifts”, “Show my notes”, “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
 }
 function ideaTask(n){const item=S.ideas.splice(n,1)[0];S.todos.push({id:uid(),text:item.text,due:''});save();render()}
 function askJarvis(e){e.preventDefault();reply($('#ask input').value)}
 function reply(input){
  const q=input.trim();if(!q)return;
  const answer=interpret(q.replace(/^(?:hey )?jarvis[, ]+/i,'').replace(/[.!?]+$/,''));
- S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render();speak(answer)
+ S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render();const box=$("#messages");if(box)box.scrollTop=box.scrollHeight;speak(answer)
 }
 function interpret(q){
+ const a=coach(q);if(a!==undefined)return a;
  let m;
  if(/^remember(?: that)?[: ,]+/i.test(q)){
   const note=q.replace(/^remember(?: that)?[: ,]+/i,'').trim()
@@ -61,7 +66,7 @@ function interpret(q){
  if((m=q.match(/^(?:finish|complete|done)(?: task)?[: ,]+(.+)/i))){
    const hits=S.todos.filter(t=>!t.done&&t.text.toLowerCase()===m[1].toLowerCase());
    if(hits.length!==1)return 'Use the exact name of one open task, or check it off under To-do.';
-   hits[0].done=true;return 'Checked off '+hits[0].text+'.'
+   hits[0].done=true;hits[0].completed=today();return 'Checked off '+hits[0].text+'.'
  }
  if((m=q.match(/^(?:start|add|new|create)(?: a)? project[: ,]+(.+)/i))){
    if(S.hub.some(p=>p.name.toLowerCase()===m[1].toLowerCase()))return 'Already in your Hub.';

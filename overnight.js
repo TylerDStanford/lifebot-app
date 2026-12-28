@@ -4,7 +4,7 @@ function reportCard(){
  const paired=!!localStorage.getItem(pairKey)
  const r=JSON.parse(localStorage.getItem(cacheKey)||'null')
  const stamp=ts=>new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
- return `<section id="overnight" class="card" style="overflow-wrap:anywhere">
+ return `<div id="reviewWrap">${agenda()}<section id="overnight" class="card" style="overflow-wrap:anywhere">
  <div class="row"><b class="sp">Overnight reviews</b>${paired?'<button class="link" onclick="pullReview()">Refresh</button>':''}</div>
  ${r?.ready?`<p><b>${esc(r.title)}</b> · ${r.finished?stamp(r.finished.replace(' ','T')+'Z'):'Earlier review'}</p>
  <div style="white-space:pre-line">${esc(r.ready.replaceAll('**',''))}</div>
@@ -13,10 +13,10 @@ function reportCard(){
  <div class="mu" role="status">${esc(reportStatus)}</div>
  ${paired?'<details><summary>Review settings</summary><p>One overnight review at most. Up to two Codex turns and one Claude turn, 9 PM–8 AM Mountain.</p><button class="link" onclick="forgetReview()">Disconnect this device</button></details>':
  '<p class="mu">Connect once to see the latest project recommendation and how the assistants reached it.</p><form class="entry" onsubmit="event.preventDefault();pullReview(this.elements.code.value)"><label>Private pairing code<input name="code" type="password" autocomplete="off" required></label><button>Connect reviews</button></form>'}
- </section>`
+ </section></div>`
 }
 function paintReview(){
- const el=document.getElementById('overnight')
+ const el=document.getElementById('reviewWrap')
  if(el)el.outerHTML=reportCard()
 }
 function forgetReview(){
@@ -50,6 +50,7 @@ async function pullReview(input){
   const prev=JSON.parse(localStorage.getItem(cacheKey)||'null')
   localStorage.setItem(pairKey,code)
   if(!prev||best.at>=prev.at)localStorage.setItem(cacheKey,JSON.stringify(best))
+  importGoals(best.goals)
   reportStatus='Updated · '+new Date().toLocaleTimeString()
  }catch{reportStatus=input?'Could not pair. Check the code and connection.':'Offline or unavailable. Showing saved data if available.'}
  finally{clearTimeout(timer);briefBusy=false;paintReview()}

@@ -25,3 +25,17 @@ nav button.on{box-shadow:inset 0 2px var(--ac);background:linear-gradient(#12334
 .spark i{flex:1;max-width:40px;background:linear-gradient(#6ce9ff,#2052ad);border-radius:5px}
 .listening .assistant{border-color:var(--ac);box-shadow:0 0 18px #16bfff77}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.prompt,.focus{border:1px solid #306477;background:linear-gradient(120deg,#123348,#101e32);border-radius:20px;width:100%;padding:18px;margin-bottom:14px;color:#e1f9ff;text-align:left}
+.prompt span{float:right;color:#69e5ff}
+.focus article{padding-top:16px;border-top:1px solid #ffffff22;margin-top:10px}
+.focus small,.focus a{color:#77efe1}
+.focus h3{margin:6px 0;font-size:19px}
+.focus p,#messages p{line-height:1.5;overflow-wrap:anywhere}
+.focus details{margin:8px 0;font-size:14px}
+.focus summary{cursor:pointer;color:#b1d4ed}
+#messages{max-height:42dvh;overflow:auto;white-space:pre-wrap;scrollbar-width:thin}
+#messages p{padding:12px;margin:8px 4% 12px 0;border-radius:4px 16px 16px;background:#1c3149}
+#messages .question{margin-left:12%;margin-right:0;border-radius:16px 4px 16px 16px;background:#155759;color:#efffff}
+nav button.on{background:#14374a;border-top:2px solid #69e5ff}
+nav button{font-size:14px}
+@media(max-width:420px){.rank{padding:12px}.assistant{padding:10px}#ask button{padding:9px}}

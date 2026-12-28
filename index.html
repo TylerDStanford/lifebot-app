@@ -28,7 +28,7 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
 </style><link rel="stylesheet" href="studio.css"></head><body><main id="app"></main>
-<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script>
+<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
@@ -38,7 +38,7 @@ const logs=(t,d)=>S.logs.filter(l=>l.type===t&&(!d||l.date===d));
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)};
 const add=(type,data)=>{S.logs.push({id:uid(),type,date:today(),ts:Date.now(),...data});save();render()};
 let tab='today';
-const tabs=[['today','Today'],['hub','Hub'],['log','Log'],['goals','Goals'],['todo','To-do'],['review','Review']];
+const tabs=[['today','Today'],['chat','Chat'],['log','Log'],['hub','Hub'],['more','More']];
 $('#nav').innerHTML=tabs.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
 $('#nav').onclick=e=>{if(e.target.dataset.t){go(e.target.dataset.t)}};
 // ---- nudges: the "you forgot" engine
@@ -73,12 +73,12 @@ function vToday(){
  const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
- let o=hero()+briefing()+reportCard()+daily()+bedCard();
- o+=`<h2>Forgot something?</h2>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
- if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
+ let o=hero()+`<button class="prompt" onclick="go('chat')">Ask Jarvis about your day <span>↗</span></button>`+reportCard()+briefing()+daily()+bedCard();
+ o+=`<details class="card"><summary>Check-ins (${n.length})</summary>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
+ o+='</details>';if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
  o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${esc(p.name.split(' (')[0])}: <b>${esc(p.val)}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
  o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Unclassified net 7d',net(7).toFixed(0))}</div>`;
- o+=`<h2>Goals</h2>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one in the Goals tab.</div>');
+ o+=`<details class="card"><summary>Goals (${S.goals.length})</summary>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one under More, then Goals.</div>')+'</details>';
  return o}
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
 function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
@@ -115,8 +115,8 @@ function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
  <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
 window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
 window.imp=importData;
-function render(){const v={today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=({log:tracker,hub:money,review:memoryPanel}[tab]?.()||'')+v();
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+function render(){const v={chat:chatView,more:moreView,today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=({log:tracker,hub:money,review:memoryPanel}[tab]?.()||'')+v();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab||b.dataset.t==='more'&&['review','todo','goals'].includes(tab)))}
 loadStats();
 syncSleep();
 render();notify();pullReview();
