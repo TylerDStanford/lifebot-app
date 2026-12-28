@@ -57,13 +57,37 @@ function accounts(year=today().slice(0,4)){
   direct.length?'No project shows positive contribution yet. Verify missing sales and costs before comparing projects.':'No project sales verified here yet. Check both storefronts for paid orders before choosing a winner.'
  return {year,job,revenue,costs,net:revenue-costs,rows,focus,source}
 }
+function trackedWork(m){
+ const w=m.source?.work
+ if(!w?.day?.startsWith(m.year)||!Array.isArray(w.totals))return []
+ const key=s=>s.toLowerCase().replace(/^gumroad: /,'').replace(/[^a-z0-9]/g,'')
+ return w.totals.map(([name,year,week,day])=>{
+  const matches=m.rows.filter(x=>key(x.name)===key(name))
+  const r=matches.length===1?matches[0]:null
+  const rate=r&&r.Revenue&&year>=3600&&w.start<=m.year+'-01-01'?Math.round(r.net*3600/year):null
+  return {name,year,week,day,rate}
+ })
+}
+function timeLabel(s){return s<60?(s?'under 1m':'0m'):s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'}
+function workCard(m){
+ const w=m.source?.work
+ if(!w?.day?.startsWith(m.year))return ''
+ const list=trackedWork(m)
+ return `<h2>Active PC time</h2><p class="mu">As of ${esc(w.day)} · recognized windows only</p>
+ ${list.map(x=>`<p><b>${esc(x.name)}</b><br>${timeLabel(x.day)} on this date · ${timeLabel(x.week)} over 7 days · ${timeLabel(x.year)} YTD${x.rate===null?'':'<br>'+usd(x.rate)+' per tracked hour before overhead'}</p>`).join('')||'Waiting for the first matched session.'}
+ <details><summary>How time is counted</summary><p>10-second samples. Stops after 90 seconds idle. Rates use recorded sales less direct costs, fees and refunds. Shown only for matching projects with sales, tracking from the start of the year and at least one hour. Untracked work can inflate the rate.</p></details>`
+}
+function timeReply(){
+ const m=accounts(),list=trackedWork(m)
+ return list.length?'PC time through '+m.source.work.day+' · last seven days\n'+list.map(x=>x.name+' · '+timeLabel(x.week)+(x.rate===null?'':' · '+usd(x.rate)+'/h YTD before overhead')).join('\n'):'No synced project time yet. Check Ant Project Time on your PC.'
+}
 function financeReply(){
  const m=accounts()
  return [m.year+' · Partial records only',...m.rows.map(r=>r.name+' · '+usd(r.net)),m.rows.length?'Recorded net '+usd(m.net):'No confirmed business records',m.focus,'Job income separately: '+usd(m.job)].join('\n')
 }
 function financeContext(){
  const m=accounts()
- return {coverage:'Partial, one email inbox plus local entries. Missing sales or costs are unknown. Do not infer actual income or profit per hour.',checked:m.source?.at?new Date(m.source.at*1000).toISOString():null,businessRevenue:m.rows.length?m.revenue/100:null,businessCosts:m.rows.length?m.costs/100:null,businessProfit:m.rows.length?m.net/100:null,jobIncome:m.job/100,projectSalesRefundsCostsFeesNet:m.rows.slice(0,10).map(r=>[compact(r.name,55),r.Revenue/100,r.Refund/100,r.Expense/100,r.Fee/100,r.net/100])}
+ return {activePCSecondsYearWeekDayAndCentsPerHour:trackedWork(m).slice(0,10).map(x=>[compact(x.name,48),x.year,x.week,x.day,x.rate]),timeThrough:m.source?.work?.day,coverage:'Partial receipt coverage plus local entries. Missing sales or costs are unknown. Do not infer actual income or profit per hour.',checked:m.source?.at?new Date(m.source.at*1000).toISOString():null,businessRevenue:m.rows.length?m.revenue/100:null,businessCosts:m.rows.length?m.costs/100:null,businessProfit:m.rows.length?m.net/100:null,jobIncome:m.job/100,projectSalesRefundsCostsFeesNet:m.rows.slice(0,10).map(r=>[compact(r.name,55),r.Revenue/100,r.Refund/100,r.Expense/100,r.Fee/100,r.net/100])}
 }
 function moneySummary(){
  const m=accounts(ledgerYear||today().slice(0,4)),s=m.source
@@ -73,13 +97,13 @@ function moneySummary(){
  ${years.length>1?`<select aria-label="Business year" onchange="ledgerYear=this.value;render()">${years.map(y=>`<option ${y===m.year?'selected':''}>${esc(y)}</option>`).join('')}</select>`:''}
  <h1>${!m.rows.some(r=>r.Revenue)&&m.costs?usd(m.costs)+' recorded costs':m.rows.length?usd(m.net)+' profit on record':'No confirmed entries'}</h1>
  <p>Net sales ${m.rows.some(r=>r.Revenue)?usd(m.revenue):'unverified'} · Costs ${usd(m.costs)}<br>Job pay ${usd(m.job)} · separate</p>
- <p class="mu">${s?'Gmail checked '+new Date(s.at*1000).toLocaleString():'No inbox data received.'} · One inbox only. Missing records do not mean zero sales. ${esc(financeStatus)}</p>
+ <p class="mu">${s?'Gmail checked '+new Date(s.at*1000).toLocaleString():'No inbox data received.'} · Email receipts and local entries. Missing records do not mean zero sales. ${esc(financeStatus)}</p>
  ${m.rows.map(r=>`<div style="border-top:1px solid #315168;padding:12px 0"><div class="row"><b class="sp">${esc(r.name)}</b><b>${usd(r.net)}</b></div><small>Sales ${usd(r.Revenue)} · Refunds ${usd(r.Refund)}<br>Costs ${usd(r.Expense)} · Fees ${usd(r.Fee)}</small></div>`).join('')}
- <p>${esc(m.focus)}</p>
+ <p>${esc(m.focus)}</p>${workCard(m)}
  ${s?.review?.length?`<details><summary>Pending review · all years · excluded</summary>${s.review.map(([v,c,n])=>`<p>${esc(v)} · ${n} entries · ${usd(c)}</p>`).join('')}</details>`:''}</section>`
 }
 function money(){
- const names=new Set(['Unassigned','Shared overhead',...S.hub.map(p=>p.name),...(receiptData()?.rows||[]).map(r=>r[1])])
+ const names=new Set(['Unassigned','Shared overhead',...(receiptData()?.work?.totals||[]).map(r=>r[0]),...S.hub.map(p=>p.name),...(receiptData()?.rows||[]).map(r=>r[1])])
  const choices=name=>Array.from(names,n=>`<option ${n===name?'selected':''}>${esc(n)}</option>`).join('')
  return moneySummary()+`<section class="card"><details><summary>Record money</summary>
  <p>Only add transactions missing from receipts. Use shared overhead for cross-project tools.</p>

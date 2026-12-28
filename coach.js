@@ -45,6 +45,7 @@ function checkPlan(){
  return 'Starting with '+title+' looks reasonable. It’s due '+(first.due===now?'today':first.due)+', and nothing else on your list is due sooner. Decide what a finished result looks like before you start.'
 }
 function coach(q){
+ if(/^(show )?(my )?(project time|project hours|hours worked|time report|profit per hour)$/i.test(q))return timeReply()
  if(/^(check my plan|challenge me|check my priorities)$/i.test(q))return checkPlan()
  if(/^(coach me|what should i focus on|how am i doing)$/i.test(q)){
   const c=dailyCoach()
