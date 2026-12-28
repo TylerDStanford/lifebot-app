@@ -11,7 +11,7 @@ function forgetAI(){
 }
 function aiPanel(){
  const paired=!!localStorage.getItem(pairKey)
- return `<section class="card assistant"><div class="row"><b class="sp">Jarvis · Codex</b><button class="link" onclick="forgetAI()">Clear chat</button></div>
+ return `<section class="card assistant"><div class="row"><b class="sp">Ant · Codex</b><button class="link" onclick="forgetAI()">Clear chat</button></div>
  <div id="messages" aria-live="polite">${aiTurns().map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What’s on your mind? I can help you think through an idea, compare options or make a plan.</p>'}</div>
  <div role="status" class="mu">${esc(aiStatus)}</div>
  ${paired?`<form id="ask" class="row" onsubmit="event.preventDefault();sendAI(this.elements.promptText.value)"><input class="sp" name="promptText" required maxlength="1000" placeholder="Ask a question…" aria-label="Ask AI" ${waitingAI?'disabled':''}><button type="button" class="g" onclick="dictate()" ${waitingAI?'disabled':''}>Mic</button><button ${waitingAI?'disabled':''}>Send</button></form>`:'<p>Connect reviews on Today to use this device.</p>'}

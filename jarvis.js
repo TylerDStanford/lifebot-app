@@ -20,9 +20,9 @@ function briefing(){
 }
 function chatPanel(){
  const ideas=S.ideas||[]
- return `<section class="card assistant"><div class="row"><b class="sp">Jarvis</b><button class="link" onclick="showHelp()">Commands</button></div>
+ return `<section class="card assistant"><div class="row"><b class="sp">Ant</b><button class="link" onclick="showHelp()">Commands</button></div>
  <div id="messages" aria-live="polite">${(S.chat||[]).slice(-6).map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What would you like to remember or change?</p>'}</div>
- <form id="ask" class="row" onsubmit="askJarvis(event)"><input class="sp" aria-label="Message Jarvis" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button type="button" class="g" onclick="dictate()">Mic</button><button>Send</button></form>
+ <form id="ask" class="row" onsubmit="askAnt(event)"><input class="sp" aria-label="Message Ant" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button type="button" class="g" onclick="dictate()">Mic</button><button>Send</button></form>
  <div class="chips"><button onclick="prefill('Idea: ')">+ Idea</button><button onclick="prefill('Remind me to ')">+ Task</button><button onclick="reply('Brief me')">Brief me</button></div>
  <div class="mu">Local commands · use the keyboard mic to dictate</div></section>
  <details class="card" ${ideas.length?'':'hidden'}><summary>Ideas for later (${ideas.length})</summary>${ideas.map((i,n)=>`<p>${esc(i.text)}</p><button class="g" onclick="ideaTask(${n})">Turn into task</button>`).join('')}</details>`
@@ -32,10 +32,10 @@ function showHelp(){
  $('#messages').textContent='Try “Add goal Read 12 books”, “Add 1 to Read”, “Add video task”, “My rank”, “Macros”, “Remember that I prefer evening lifts”, “Show my notes”, “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
 }
 function ideaTask(n){const item=S.ideas.splice(n,1)[0];S.todos.push({id:uid(),text:item.text,due:''});save();render()}
-function askJarvis(e){e.preventDefault();reply($('#ask input').value)}
+function askAnt(e){e.preventDefault();reply($('#ask input').value)}
 function reply(input){
  const q=input.trim();if(!q)return;
- const answer=interpret(q.replace(/^(?:hey )?jarvis[, ]+/i,'').replace(/[.!?]+$/,''));
+ const answer=interpret(q.replace(/^(?:hey )?(?:ant|jarvis)[, ]+/i,'').replace(/[.!?]+$/,''));
  S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render();const box=$("#messages");if(box)box.scrollTop=box.scrollHeight;speak(answer)
 }
 function interpret(q){
@@ -98,7 +98,7 @@ function bedCard(){
  return `<section class="card"><div class="row"><div class="sp"><b>Time in bed</b><div class="mu">${bed?'Since '+new Date(bed).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):last?hoursLabel(last)+' · estimated interval':'Two taps · no watch needed'}</div></div>
  <button onclick="bedToggle()">${bed?'I’m up':'Going to bed'}</button></div>
  ${bed?'<button class="link" onclick="delete S.bedStart;save();render()">Cancel timer</button>':''}
- <div class="mu">This tracks time in bed. To record actual sleep, tell Jarvis “I slept 7h 20m”.</div></section>`
+ <div class="mu">This tracks time in bed. To record actual sleep, tell Ant “I slept 7h 20m”.</div></section>`
 }
 function bedToggle(){
  if(!S.bedStart)S.bedStart=Date.now();

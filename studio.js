@@ -25,7 +25,7 @@ const meter=(n,d)=>`<div class="meter"><i style="width:${percent(n,d)}%"></i></d
 const go=t=>{tab=t;render();scrollTo(0,0)}
 function hero(){
  const p=progress(),n=p.earned.filter(Boolean).length
- return `<header class="brand"><b>◈ &nbsp; JARVIS</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></header>
+ return `<header class="brand"><b>◈ &nbsp; ANT</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></header>
  <section class="rank"><div class="sigil"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" stroke-dasharray="3 5"/><path d="M60 9 104 34V86L60 111 16 86V34Z M60 16 98 38V82L60 104 22 82V38Z"/></svg><b style="font-size:${p.rank.length>3?17:32}px">${p.rank}</b></div>
  <div class="sp"><small>LEVEL ${p.level} &nbsp; / &nbsp; ${p.xp.toLocaleString()} XP</small><h1>${n} of 5 active</h1>
  ${meter(p.xp%250,250)}<div class="label">${250-p.xp%250} XP to level up · ${p.streak} day streak</div></div></section>

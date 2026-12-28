@@ -24,11 +24,12 @@ function agenda(){
  const {stats,video,business,l,y}=planData()
  if(!y&&!l)return ''
  const section=(key,n,title,task,source,detail)=>`<article><small>${n}</small><h3>${title}</h3><p>${esc(task)}</p><details><summary>Why this task?</summary><p>${esc(detail)}</p>${source}</details><button class="link" onclick="reply('Add ${key} task')">${S.todos.some(t=>t.text===task&&t.due===today())?'On today’s list ✓':'+ Add to today'}</button></article>`
- return `<section class="focus"><div class="row"><b class="sp">Morning focus</b><button class="link" onclick="go('chat')">Ask Jarvis ↗</button></div>
+ return `<section class="focus"><div class="row"><b class="sp">Morning focus</b><button class="link" onclick="go('chat')">Ask Ant ↗</button></div>
  ${y?section('video','01   /   35 MIN','Test a stronger opening',video,`<a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=${encodeURIComponent(y.top[0])}">Top upload ↗</a> · ${esc(y.asof)}`,stats+' Compare 24-hour views after posting. Upload ages differ, so total views alone cannot explain performance.') :''}
  ${l?section('business','02   /   25 MIN','Test a business idea',business,`<a target="_blank" rel="noreferrer" href="https://news.ycombinator.com/item?id=${encodeURIComponent(l.id)}">Ask HN ↗</a> · ${esc(l.date)}`,l.h+' — A related question, not proof of paying demand. Spend nothing until someone shows interest.') :''}</section>`
 }
 function coach(q){
+ if(/^(?:who are you|what(?:'s| is) your name|(?:hey )?ant)$/i.test(q))return 'I’m Ant. I can show your morning plan, log progress or add a task. Switch to Ask AI for a conversation.'
  const {video,business,stats,l,y}=planData()
  let m
  if(/^(?:do it|add (?:that|it)(?: to (?:today|my list))?)$/i.test(q)){
@@ -69,7 +70,7 @@ function coach(q){
  if(/^(?:business ideas?|opportunit(?:y|ies)|how can i make money.*|what business.*)$/i.test(q))return business?l.h+'\n\n'+business+'\nThis is a test idea, not verified demand.':'No recent signal. Refresh Today.'
 }
 function chatView(){
- return `<header class="brand"><b>◈ JARVIS</b><span>${aiMode?'AI conversation':'On device'}</span></header>
+ return `<header class="brand"><b>◈ ANT</b><span>${aiMode?'AI conversation':'On device'}</span></header>
  <div class="row"><button class="${aiMode?'g':''} sp" aria-pressed="${!aiMode}" onclick="switchChat(false)">Local</button><button class="${aiMode?'':'g'} sp" aria-pressed="${aiMode}" onclick="switchChat(true)">Ask AI</button></div>`+(aiMode?aiPanel():`<h1>What’s next?</h1>
  <div class="chips">${['Brief me','Show goals','YouTube','Business idea','Show tasks','Profit','Latest review'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>`+chatPanel())
 }
