@@ -21,7 +21,7 @@ function paintReview(){
 }
 function forgetReview(){
  if(briefBusy||!confirm('Remove the review and pairing code from this device?'))return
- localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
+ localStorage.removeItem('jarvis.ai.turns');localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
 }
 async function pullReview(input){
  const code=(input??localStorage.getItem(pairKey)??'').replace(/[\s-]/g,'').toLowerCase()

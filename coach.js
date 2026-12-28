@@ -69,8 +69,9 @@ function coach(q){
  if(/^(?:business ideas?|opportunit(?:y|ies)|how can i make money.*|what business.*)$/i.test(q))return business?l.h+'\n\n'+business+'\nThis is a test idea, not verified demand.':'No recent signal. Refresh Today.'
 }
 function chatView(){
- return `<header class="brand"><b>◈ JARVIS</b><span>On device</span></header><h1>What’s next?</h1>
- <div class="chips">${['Brief me','Show goals','YouTube','Business idea','Show tasks','Profit','Latest review'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>`+chatPanel()
+ return `<header class="brand"><b>◈ JARVIS</b><span>${aiMode?'AI conversation':'On device'}</span></header>
+ <div class="row"><button class="${aiMode?'g':''} sp" aria-pressed="${!aiMode}" onclick="switchChat(false)">Local</button><button class="${aiMode?'':'g'} sp" aria-pressed="${aiMode}" onclick="switchChat(true)">Ask AI</button></div>`+(aiMode?aiPanel():`<h1>What’s next?</h1>
+ <div class="chips">${['Brief me','Show goals','YouTube','Business idea','Show tasks','Profit','Latest review'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>`+chatPanel())
 }
 function moreView(){return `<h1>My space</h1>${[['goals','Goals'],['todo','Tasks'],['review','Memory & history']].map(([k,n])=>`<button class="card row" style="width:100%" onclick="go('${k}')">${n} ↗</button>`).join('')}`}
 
