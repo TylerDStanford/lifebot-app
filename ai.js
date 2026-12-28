@@ -34,7 +34,13 @@ async function sendAI(text){
   if(utf.encode(JSON.stringify(data)).length>2850)throw Error('shorten')
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf.encode('ask')},key,utf.encode(JSON.stringify(data)))
   const body=btoa(String.fromCharCode(...iv,...new Uint8Array(cipher)))
-  const res=await fetch(await url('ask'),{method:'POST',body,referrerPolicy:'no-referrer'})
+  const dest=snapshot().inbox
+  if(!dest||new URL(dest).origin!=='https://www.cs.colostate.edu')throw Error('refresh')
+  const gate=await crypto.subtle.digest('SHA-256',new Uint8Array([...raw,...utf.encode('inbox')]))
+  const signer=await crypto.subtle.importKey('raw',gate,{name:'HMAC',hash:'SHA-256'},false,['sign'])
+  const signed=data.at+'.'+body
+  const mac=hexAI(await crypto.subtle.sign('HMAC',signer,utf.encode(signed)))
+  const res=await fetch(dest,{method:'POST',body:mac+'.'+signed,redirect:'error',referrerPolicy:'no-referrer'})
   if(!res.ok)throw Error()
   const endpoint=await url('reply')+'/json?poll=1&since=5m'
   const until=Date.now()+160000
@@ -57,6 +63,6 @@ async function sendAI(text){
    }
   }
   throw Error()
- }catch(e){aiStatus=e.message==='shorten'?'Please shorten your question.':'No reply received. The request may have counted. No automatic retry.'}
+ }catch(e){aiStatus=e.message==='refresh'?'Tap Refresh under Overnight reviews on Today, then try again.':e.message==='shorten'?'Please shorten your question.':'No reply received. The request may have counted. No automatic retry.'}
  finally{waitingAI=false;if(tab==='chat'&&aiMode){switchChat(true);if(!aiStatus.includes('left today')&&$('#ask input'))$('#ask input').value=q}}
 }
