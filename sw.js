@@ -1,4 +1,4 @@
-const C='life-shell-jarvis-2',F=['./','index.html','manifest.json','icon.svg','jarvis.js','studio.css','storage.js','studio.js'];
+const C='life-shell-jarvis-3',F=['./','index.html','manifest.json','icon.svg','jarvis.js','studio.css','storage.js','studio.js','overnight.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
