@@ -29,7 +29,7 @@ function agenda(){
  ${l?section('business','02   /   25 MIN','Test a business idea',business,`<a target="_blank" rel="noreferrer" href="https://news.ycombinator.com/item?id=${encodeURIComponent(l.id)}">Ask HN ↗</a> · ${esc(l.date)}`,l.h+' — A related question, not proof of paying demand. Spend nothing until someone shows interest.') :''}</section>`
 }
 function coach(q){
- if(/^(?:who are you|what(?:'s| is) your name|(?:hey )?ant)$/i.test(q))return 'I’m Ant. I can show your morning plan, log progress or add a task. Switch to Ask AI for a conversation.'
+ if(/^(?:who are you|what(?:'s| is) your name|(?:hey )?ant)$/i.test(q))return 'I’m Ant. I can show your morning plan, log progress or add a task. Tap Ask AI for a conversation.'
  const {video,business,stats,l,y}=planData()
  let m
  if(/^(?:do it|add (?:that|it)(?: to (?:today|my list))?)$/i.test(q)){
@@ -68,11 +68,6 @@ function coach(q){
  if(/^(brief me|good morning|what should i (?:do|work on).*|today.s plan|plan my day)$/i.test(q))return [video,business,...S.todos.filter(t=>!t.done&&(!t.due||t.due<=today())).map(t=>t.text)].filter(Boolean).filter((a,i,x)=>x.indexOf(a)===i).join('\n\n')||'No plan available. Try “Show goals”.'
  if(/^(?:how.*(?:youtube|channel).*|youtube|analyze my channel)$/i.test(q)&&stats)return stats+' As of '+y.asof+'.\n\n'+video
  if(/^(?:business ideas?|opportunit(?:y|ies)|how can i make money.*|what business.*)$/i.test(q))return business?l.h+'\n\n'+business+'\nThis is a test idea, not verified demand.':'No recent signal. Refresh Today.'
-}
-function chatView(){
- return `<header class="brand"><b>◈ ANT</b><span>${aiMode?'AI conversation':'On device'}</span></header>
- <div class="row"><button class="${aiMode?'g':''} sp" aria-pressed="${!aiMode}" onclick="switchChat(false)">Local</button><button class="${aiMode?'':'g'} sp" aria-pressed="${aiMode}" onclick="switchChat(true)">Ask AI</button></div>`+(aiMode?aiPanel():`<h1>What’s next?</h1>
- <div class="chips">${['Brief me','Show goals','YouTube','Business idea','Show tasks','Profit','Latest review'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>`+chatPanel())
 }
 function moreView(){return `<h1>My space</h1>${[['goals','Goals'],['todo','Tasks'],['review','Memory & history']].map(([k,n])=>`<button class="card row" style="width:100%" onclick="go('${k}')">${n} ↗</button>`).join('')}`}
 

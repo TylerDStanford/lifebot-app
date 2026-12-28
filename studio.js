@@ -22,7 +22,7 @@ function progress(){
 }
 const percent=(n,d)=>Math.min(100,Math.max(0,100*n/d||0))
 const meter=(n,d)=>`<div class="meter"><i style="width:${percent(n,d)}%"></i></div>`
-const go=t=>{tab=t;render();scrollTo(0,0)}
+const go=t=>{tab=t;render();scrollTo(0,0);if(t==='chat')scrollChat()}
 function hero(){
  const p=progress(),n=p.earned.filter(Boolean).length
  return `<header class="brand"><b>◈ &nbsp; ANT</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></header>
@@ -120,7 +120,7 @@ function dictate(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
  if(!Speech)return alert('Use the microphone on your keyboard to dictate.')
  const mic=new Speech(),input=$('#ask input')
- mic.lang='en-US';mic.onresult=e=>{input.value=e.results[0][0].transcript;input.focus()}
+ mic.lang='en-US';mic.onresult=e=>{chatDraft=input.value=e.results[0][0].transcript;input.focus()}
  mic.onend=()=>document.body.classList.remove('listening')
  mic.onerror=()=>alert('Voice input unavailable. Try keyboard dictation.')
  mic.start();document.body.classList.add('listening')

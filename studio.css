@@ -39,3 +39,13 @@ nav button.on{box-shadow:inset 0 2px var(--ac);background:linear-gradient(#12334
 nav button.on{background:#14374a;border-top:2px solid #69e5ff}
 nav button{font-size:14px}
 @media(max-width:420px){.rank{padding:12px}.assistant{padding:10px}#ask button{padding:9px}}
+.next p{font-size:17px;line-height:1.4;overflow-wrap:anywhere;margin:10px 0 16px}
+.next small,#messages small{color:#79eddf;letter-spacing:.04em}
+.next select{min-width:0;width:100%;flex:1}
+.assistant .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:6px 0}
+.assistant .chips button{padding:3px;font-size:13px;min-width:0}
+.assistant #ask{display:grid;gap:8px;margin:10px 0}
+.assistant #ask input{width:100%;min-width:0;font-size:16px}
+.assistant #ask .row button.sp{flex:1}
+.assistant #messages:empty{display:none}
+.assistant #messages .link{padding:3px 8px;min-height:36px}

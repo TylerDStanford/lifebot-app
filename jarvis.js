@@ -18,25 +18,22 @@ function briefing(){
  <div class="mu">${S.todos.filter(x=>!x.done).length} open tasks · ${ideas.length} ideas · ${logs('workout',today()).length?'Workout logged':'No workout yet'}</div></section>
  `
 }
-function chatPanel(){
- const ideas=S.ideas||[]
- return `<section class="card assistant"><div class="row"><b class="sp">Ant</b><button class="link" onclick="showHelp()">Commands</button></div>
- <div id="messages" aria-live="polite">${(S.chat||[]).slice(-6).map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What would you like to remember or change?</p>'}</div>
- <form id="ask" class="row" onsubmit="askAnt(event)"><input class="sp" aria-label="Message Ant" maxlength="500" placeholder="Type or dictate an idea…" enterkeyhint="send" required><button type="button" class="g" onclick="dictate()">Mic</button><button>Send</button></form>
- <div class="chips"><button onclick="prefill('Idea: ')">+ Idea</button><button onclick="prefill('Remind me to ')">+ Task</button><button onclick="reply('Brief me')">Brief me</button></div>
- <div class="mu">Local commands · use the keyboard mic to dictate</div></section>
- <details class="card" ${ideas.length?'':'hidden'}><summary>Ideas for later (${ideas.length})</summary>${ideas.map((i,n)=>`<p>${esc(i.text)}</p><button class="g" onclick="ideaTask(${n})">Turn into task</button>`).join('')}</details>`
-}
-function prefill(text){const input=$('#ask input');input.value=text;input.focus()}
+function prefill(text){const input=$('#ask input');chatDraft=text;input.value=text;input.focus()}
 function showHelp(){
  $('#messages').textContent='Try “Add goal Read 12 books”, “Add 1 to Read”, “Add video task”, “My rank”, “Macros”, “Remember that I prefer evening lifts”, “Show my notes”, “Idea: make a series”, “Remind me to film tomorrow”, “I slept 7h 30m”, “I worked out for 25 minutes”, “Add project Podcast”, “Update Podcast to editing”, “Finish task film”, “Show my ideas” or “How is YouTube doing?”'
 }
 function ideaTask(n){const item=S.ideas.splice(n,1)[0];S.todos.push({id:uid(),text:item.text,due:''});save();render()}
-function askAnt(e){e.preventDefault();reply($('#ask input').value)}
+
 function reply(input){
  const q=input.trim();if(!q)return;
  const answer=interpret(q.replace(/^(?:hey )?(?:ant|jarvis)[, ]+/i,'').replace(/[.!?]+$/,''));
- S.chat=[...(S.chat||[]),{q,a:answer}].slice(-6);save();render();const box=$("#messages");if(box)box.scrollTop=box.scrollHeight;speak(answer)
+ if(answer===null){
+  aiStatus='No local command matched. Your draft is still here. Tap Ask AI to send it.'
+  render();return false
+ }
+ if(chatDraft.trim()===q)chatDraft=''
+ if(!waitingAI&&!aiStatus.includes('left today'))aiStatus=''
+ S.chat=[...(S.chat||[]),{q,a:answer,ts:Date.now()}].slice(-6);save();render();const box=$("#messages");if(box)box.scrollTop=box.scrollHeight;speak(answer);return true
 }
 function interpret(q){
  const a=coach(q);if(a!==undefined)return a;
@@ -91,7 +88,7 @@ function interpret(q){
  if(/\b(sleep|slept)\b/i.test(q))return 'Last night: '+hoursLabel(lastSleep()?.hours)+'.';
  if(/\b(projects|hub)\b/i.test(q))return S.hub.map(p=>p.name+' — '+(p.val||'no update')).join(' • ');
  if(/\b(brief|morning|today|tasks)\b/i.test(q))return 'Sleep: '+hoursLabel(lastSleep()?.hours)+'. '+viewsReport()+' Up next: '+(S.todos.find(t=>!t.done&&(!t.due||t.due<=today()))?.text||'no tasks due')+'.';
- return 'I can handle the examples under Commands. To keep this thought, start with “Idea:” and send it again.'
+ return null
 }
 function bedCard(){
  const bed=S.bedStart, last=S.inBed?.[today()];
