@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1115"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.svg">
-<title>Life Bot</title>
+<meta name="apple-mobile-web-app-title" content="Ant"><title>Ant</title>
 <style>
 :root{--bg:#0f1115;--card:#1a1d24;--tx:#e8eaed;--mu:#8b93a1;--ac:#5eead4;--wa:#fbbf24;--rd:#f87171}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:80px}
@@ -28,7 +28,7 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
 </style><link rel="stylesheet" href="studio.css"></head><body><main id="app"></main>
-<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script>
+<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};

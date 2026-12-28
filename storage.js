@@ -40,7 +40,7 @@ function importData(input){
  const f=input.files[0];if(!f)return
  f.text().then(raw=>{
    const next=validate(raw)
-   if(!confirm('Replace this device’s Life Bot entries with the selected backup?'))return
+   if(!confirm('Replace this device’s Ant entries with the selected backup?'))return
    if(baseline)localStorage.setItem('lifebot.beforeImport',baseline)
    S=next;save();location.reload()
  }).catch(()=>alert('Could not load backup. Check its format and free space.'))

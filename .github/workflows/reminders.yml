@@ -1,4 +1,4 @@
-name: Life Bot reminders
+name: Ant reminders
 on:
   schedule:
     - cron: '30 8 * * *'
@@ -28,8 +28,8 @@ jobs:
           messages={"30 8 * * *":"Good morning. Your daily briefing is ready.",
                     "0 13 * * *":"Midday check-in. What have you made progress on?",
                     "30 20 * * *":"Time to review today and plan tomorrow.",
-                    "":"Test from Jarvis. Cloud reminders are connected."}
-          data={"topic":topic,"title":"Life Bot","message":messages[os.environ["SLOT"]]}
+                    "":"Test from Ant. Cloud reminders are connected."}
+          data={"topic":topic,"title":"Ant","message":messages[os.environ["SLOT"]]}
           req=urllib.request.Request("https://ntfy.sh/",json.dumps(data).encode(),{"Content-Type":"application/json"})
           for delay in [30,90,None]:
               try:

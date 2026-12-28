@@ -15,7 +15,7 @@ function aiPanel(){
  <div id="messages" aria-live="polite">${aiTurns().map(m=>`<p class="question">${esc(m.q)}</p><p>${esc(m.a)}</p>`).join('')||'<p>What’s on your mind? I can help you think through an idea, compare options or make a plan.</p>'}</div>
  <div role="status" class="mu">${esc(aiStatus)}</div>
  ${paired?`<form id="ask" class="row" onsubmit="event.preventDefault();sendAI(this.elements.promptText.value)"><input class="sp" name="promptText" required maxlength="1000" placeholder="Ask a question…" aria-label="Ask AI" ${waitingAI?'disabled':''}><button type="button" class="g" onclick="dictate()" ${waitingAI?'disabled':''}>Mic</button><button ${waitingAI?'disabled':''}>Send</button></form>`:'<p>Connect reviews on Today to use this device.</p>'}
- <p class="mu">Uses ChatGPT plan usage. Sends your question and recent AI chat via Ant to Codex. No automatic access to logs or projects. Switch to Local to change records.</p></section>`
+ <p class="mu">Uses your ChatGPT plan. Review sharing below. Switch to Local to change records.</p>${sharingPanel()}</section>`
 }
 const utf=new TextEncoder()
 const hexAI=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('')
@@ -29,9 +29,8 @@ async function sendAI(text){
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
   const id=hexAI(crypto.getRandomValues(new Uint8Array(16)))
   const iv=crypto.getRandomValues(new Uint8Array(12))
-  const data={id,at:Math.floor(Date.now()/1000),q,history:aiTurns().slice(-4).map(m=>[m.q.slice(0,250),m.a.slice(0,450)])}
-  while(data.history.length&&utf.encode(JSON.stringify(data)).length>2850)data.history.shift()
-  if(utf.encode(JSON.stringify(data)).length>2850)throw Error('shorten')
+  const data={id,at:Math.floor(Date.now()/1000),q,...antPayload()}
+  if(utf.encode(JSON.stringify(data)).length>11500)throw Error('shorten')
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf.encode('ask')},key,utf.encode(JSON.stringify(data)))
   const body=btoa(String.fromCharCode(...iv,...new Uint8Array(cipher)))
   const dest=snapshot().inbox
