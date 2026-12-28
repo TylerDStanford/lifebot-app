@@ -73,7 +73,7 @@ function vToday(){
  const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
- let o=hero()+`<button class="prompt" onclick="go('chat')">Ask Ant about your day <span>↗</span></button>`+reportCard()+briefing()+daily()+bedCard();
+ let o=hero()+dailyCoachCard()+`<button class="prompt" onclick="go('chat')">Ask Ant about your day <span>↗</span></button>`+reportCard()+briefing()+daily()+bedCard();
  o+=`<details class="card"><summary>Check-ins (${n.length})</summary>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
  o+='</details>';if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
  o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${esc(p.name.split(' (')[0])}: <b>${esc(p.val)}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;

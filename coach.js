@@ -29,6 +29,10 @@ function agenda(){
  ${l?section('business','02   /   25 MIN','Test a business idea',business,`<a target="_blank" rel="noreferrer" href="https://news.ycombinator.com/item?id=${encodeURIComponent(l.id)}">Ask HN ↗</a> · ${esc(l.date)}`,l.h+' — A related question, not proof of paying demand. Spend nothing until someone shows interest.') :''}</section>`
 }
 function coach(q){
+ if(/^(coach me|what should i focus on|how am i doing)$/i.test(q)){
+  const c=dailyCoach()
+  return c.reason+' '+c.message
+ }
  if(/^(?:who are you|what(?:'s| is) your name|(?:hey )?ant)$/i.test(q))return 'I’m Ant. I can show your morning plan, log progress or add a task. Tap Ask AI for a conversation.'
  const {video,business,stats,l,y}=planData()
  let m
@@ -70,4 +74,54 @@ function coach(q){
  if(/^(?:business ideas?|opportunit(?:y|ies)|how can i make money.*|what business.*)$/i.test(q))return business?l.h+'\n\n'+business+'\nThis is a test idea, not verified demand.':'No recent signal. Refresh Today.'
 }
 function moreView(){return `<h1>My space</h1>${[['goals','Goals'],['todo','Tasks'],['review','Memory & history']].map(([k,n])=>`<button class="card row" style="width:100%" onclick="go('${k}')">${n} ↗</button>`).join('')}`}
+
+function dailyCoach(){
+ const now=today(),open=nextItems(),task=open[0]
+ const late=open.filter(t=>t.due&&t.due<now).length
+ const due=open.filter(t=>t.due===now).length
+ const wins=S.todos.filter(t=>t.done&&t.completed>=ago(6)&&t.completed<=now)
+ const days=new Set(wins.map(t=>t.completed)).size
+ const finished=wins.filter(t=>t.completed===now).length
+ const check=S.checkIn?.day===now?S.checkIn.value:'auto'
+ const name=task?'“'+task.text+'”':''
+ const target=task?name:'one small action from Morning focus'
+ let style='Supportive',message,reason
+ if(check==='drained'||check==='busy'){
+  reason=check==='busy'?'You’re short on time.':'You’re low on energy.'
+  message=finished?'You already finished '+finished+' today. Leave yourself a one-line note about where to start next time.':
+    task?'Give '+name+' five minutes. Write down the first step and stop there if you need to.':'Keep it light. Pick one thing that would make tomorrow easier.'
+ }else if(late&&check!=='push'){
+  style='Direct'
+  reason=late+' overdue '+(late===1?'task':'tasks')+'.'
+  message=(task.id===S.focusId&&(!task.due||task.due>=now))?
+   'Your pinned task isn’t overdue. Check the overdue list before committing time to it.':
+   'Start with '+name+'. Put your phone aside for 10 minutes. Finish it or name the blocker before starting another project.'
+ }else if(finished&&check!=='push'&&(!task||(!due&&task.due>now&&!S.focusId))){
+  reason=finished+' finished today.'
+  message='You cleared today’s deadlines. Leave tomorrow’s work for tomorrow.'
+ }else if(check==='push'||days>=3){
+  style='Challenge'
+  reason=check==='push'?'You asked for a push.':'You finished tasks on '+days+' of the last 7 days.'
+  message='Take 20 minutes for '+(late&&check==='push'?'the oldest overdue task, “'+open.find(t=>t.due&&t.due<now).text+'”':target)+'. Aim for one finished result before switching projects.'
+ }else if(due>=3){
+  reason=due+' tasks due today.'
+  message='Make the list smaller. Spend 10 minutes on '+target+' and ignore the rest until the timer ends.'
+ }else{
+  reason=finished?finished+' finished today.':'One thing at a time.'
+  message=task?'Start '+name+' with a five-minute step. What would count as done?':'Pick one task from Morning focus and add it to today. Keep the rest for later.'
+ }
+ return {style,reason,message,check,days,finished}
+}
+function choosePace(value){
+ S.checkIn={day:today(),value}
+ save();render()
+}
+function dailyCoachCard(){
+ const c=dailyCoach()
+ return `<section class="card pace"><div class="row"><b class="sp">Ant · ${c.style}</b><button class="link" onclick="go('chat')">Next up ↗</button></div>
+ <p>${esc(c.reason)} ${esc(c.message)}</p>
+ <div class="mu">Today’s pace · resets tomorrow</div>
+ <div class="paceOptions">${[['auto','Auto'],['busy','Busy'],['drained','Low energy'],['push','Push me']].map(([v,title])=>`<button aria-pressed="${c.check===v}" onclick="choosePace('${v}')">${title}</button>`).join('')}</div>
+ ${c.days>=3?`<p class="earned">✦ Follow-through · tasks finished on ${c.days} of the last 7 days</p>`:''}</section>`
+}
 

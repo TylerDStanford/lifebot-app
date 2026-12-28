@@ -49,3 +49,9 @@ nav button{font-size:14px}
 .assistant #ask .row button.sp{flex:1}
 .assistant #messages:empty{display:none}
 .assistant #messages .link{padding:3px 8px;min-height:36px}
+.pace{background:linear-gradient(120deg,#112c40,#102339);border:1px solid #325169}
+.pace p{margin:4px 0 14px;line-height:1.5;overflow-wrap:anywhere}
+.paceOptions{display:grid;grid-template-columns:1fr 1fr 1.55fr 1.25fr;gap:4px;margin-top:8px}
+.paceOptions button{background:#091927;color:#bdd2e4;font-size:13px;padding:5px 2px}
+.paceOptions button[aria-pressed=true]{color:#082338;background:#7bead9;font-weight:700}
+.pace .earned{color:#7bead9;font-size:13px;margin:12px 0 0}
