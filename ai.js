@@ -42,7 +42,7 @@ function chatView(){
  <section class="card assistant">
  <div id="messages" aria-live="polite">${rows.map((m,i)=>`<p class="question">${esc(m.q)}</p><small>${m.ai?'Ant · AI':'Ant · Local'}</small><p>${esc(m.a)}</p>${m.ai?`<button class="link" onclick="draftTask(${i})">+ Make task</button>`:''}`).join('')||'<p>Tell me what you’re working on. Try “Show tasks” or “Add task draft a video”.</p>'}
  ${waitingAI?`<p class="question">${esc(aiQuestion)}</p>`:''}</div>
- <div class="chips">${['Coach me','Brief me','Show tasks','Show goals','Profit','YouTube'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>
+ <div class="chips">${['Check my plan','Coach me','Brief me','Show tasks','Show goals','Profit','YouTube'].map(s=>`<button onclick="reply('${s}')">${s}</button>`).join('')}</div>
  <form id="ask" onsubmit="event.preventDefault();localSend()">
  <div class="row"><input class="sp" name="promptText" aria-label="Message Ant" maxlength="1000" placeholder="Message Ant…" value="${esc(chatDraft)}" oninput="chatDraft=this.value" required><button type="button" class="g" onclick="dictate()">Mic</button></div>
  <div class="row"><button class="sp g" type="submit">Run locally</button><button class="sp" type="button" onclick="sendAI(this.form.elements.promptText.value)" ${!paired||waitingAI?'disabled':''}>Ask AI</button></div></form>

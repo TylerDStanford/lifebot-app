@@ -55,3 +55,5 @@ nav button{font-size:14px}
 .paceOptions button{background:#091927;color:#bdd2e4;font-size:13px;padding:5px 2px}
 .paceOptions button[aria-pressed=true]{color:#082338;background:#7bead9;font-weight:700}
 .pace .earned{color:#7bead9;font-size:13px;margin:12px 0 0}
+
+.assistant .chips button:first-child{grid-column:1/-1;border:1px solid #326474;border-radius:10px;color:#87eddf}

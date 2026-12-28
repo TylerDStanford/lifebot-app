@@ -14,7 +14,10 @@ function antSummary(){
  const report=snapshot()
  const goal=g=>[compact(g.name,60),Number(g.current),Number(g.target),compact(g.unit,16),compact(g.deadline,10)]
  return {
-  preferredCoachingStyle:dailyCoach().style,localDay:today(),localTime:new Date().toTimeString().slice(0,5),
+  preferredCoachingStyle:dailyCoach().style,
+  decisionFeedbackPreference:'For decisions, give an honest assessment. If the plan seems mistaken, say so plainly, cite concrete evidence, explain the likely cost and offer a better next step. Flag uncertainty. Ask one targeted question if it could change the advice. If the plan is sound, say why. Avoid reflexive agreement, contrarianism and shame.',
+  pinnedTask:compact(S.todos.find(t=>!t.done&&t.id===S.focusId)?.text),
+  localDay:today(),localTime:new Date().toTimeString().slice(0,5),
   goalsNameCurrentTargetUnitDue:S.goals.slice(-12).map(goal),
   openTasksAndDueDates:S.todos.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,8).map(t=>[compact(t.text),compact(t.due,10)]),
   projects:S.hub.slice(-7).map(p=>[compact(p.name,55),compact(p.val,55),compact(p.unit,20),compact(p.note,70),compact(p.upd,10)]),

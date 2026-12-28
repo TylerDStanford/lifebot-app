@@ -28,7 +28,23 @@ function agenda(){
  ${y?section('video','01   /   35 MIN','Test a stronger opening',video,`<a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=${encodeURIComponent(y.top[0])}">Top upload ↗</a> · ${esc(y.asof)}`,stats+' Compare 24-hour views after posting. Upload ages differ, so total views alone cannot explain performance.') :''}
  ${l?section('business','02   /   25 MIN','Test a business idea',business,`<a target="_blank" rel="noreferrer" href="https://news.ycombinator.com/item?id=${encodeURIComponent(l.id)}">Ask HN ↗</a> · ${esc(l.date)}`,l.h+' — A related question, not proof of paying demand. Spend nothing until someone shows interest.') :''}</section>`
 }
+function checkPlan(){
+ const open=nextItems(),first=open[0],now=today()
+ if(!first)return 'I don’t see an open task. What decision are you weighing, and what result matters most? Describe both and tap Ask AI.'
+ const other=open.find(t=>t!==first&&t.due&&(!first.due||t.due<first.due))
+ const title='“'+first.text+'”'
+ if(other){
+  const when=other.due===now?'is due today':(other.due<now?'was due ':'is due ')+other.due
+  return 'I’d question starting '+title+' first. “'+other.text+'” '+when+', and '+(first.due?'your pinned task has a later deadline.':'your pinned task has no recorded deadline.')+' Starting the pinned task could leave less time for the earlier one. Is the earlier task blocked, or does the pinned one unlock it? If neither is true, give “'+other.text+'” the first 10 minutes.'
+ }
+ const tight=open.filter(t=>t.due&&t.due<=now)
+ if(tight.length>1)return 'I’d start with '+title+', but '+tight.length+' tasks are due today or overdue. I can’t tell whether they all fit. How much time do you have, and which deadline has the biggest consequence? Protect that one first.'
+ if(!first.due)return title+' has no recorded deadline. What happens if you put it off until tomorrow? If nothing changes, compare it with your most important goal before committing.'
+ if(first.due<now)return 'I agree with tackling '+title+' first. It was due '+first.due+'. If that date still matters, spend 10 minutes on the next unfinished step. If you already finished it, mark it done.'
+ return 'Starting with '+title+' looks reasonable. It’s due '+(first.due===now?'today':first.due)+', and nothing else on your list is due sooner. Decide what a finished result looks like before you start.'
+}
 function coach(q){
+ if(/^(check my plan|challenge me|check my priorities)$/i.test(q))return checkPlan()
  if(/^(coach me|what should i focus on|how am i doing)$/i.test(q)){
   const c=dailyCoach()
   return c.reason+' '+c.message
@@ -94,7 +110,7 @@ function dailyCoach(){
   style='Direct'
   reason=late+' overdue '+(late===1?'task':'tasks')+'.'
   message=(task.id===S.focusId&&(!task.due||task.due>=now))?
-   'Your pinned task isn’t overdue. Check the overdue list before committing time to it.':
+   checkPlan():
    'Start with '+name+'. Put your phone aside for 10 minutes. Finish it or name the blocker before starting another project.'
  }else if(finished&&check!=='push'&&(!task||(!due&&task.due>now&&!S.focusId))){
   reason=finished+' finished today.'
