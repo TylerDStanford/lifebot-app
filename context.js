@@ -52,7 +52,7 @@ function updateSharing(name,on){
 function sharingPanel(){
  const prefs=shareChoices()
  return `<details class="card"><summary>What Ant can see</summary>
- <p class="mu">Sent with your AI question through CSU to Codex. Your task dates come from this app. No live calendar connection. Review sensitive notes before sending.</p>
+ <p class="mu">Sent with your AI question through CSU to Codex. Your task dates come from this app. School calendar events are excluded from this summary. Review sensitive notes before sending.</p>
  ${[['records','App summary, including finances and saved notes'],['history','Up to four recent AI exchanges']].map(([key,label])=>`<label style="display:block;padding:8px 0"><input type="checkbox" ${prefs[key]?'checked':''} onchange="updateSharing('${key}',this.checked)"> ${label}</label>`).join('')}
  <p class="mu">Preview for your next question</p><pre id="antPreview" style="max-height:36vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px">${esc(JSON.stringify(antPayload(),null,2))}</pre></details>`
 }

@@ -21,7 +21,7 @@ function paintReview(){
 }
 function forgetReview(){
  if(briefBusy||!confirm('Remove the review and pairing code from this device?'))return
- localStorage.removeItem('jarvis.ai.turns');localStorage.removeItem(financeKey);localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
+ localStorage.removeItem('jarvis.ai.turns');{localStorage.removeItem(financeKey);localStorage.removeItem(schoolKey)};localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
 }
 async function pullReview(input){
  const code=(input??localStorage.getItem(pairKey)??'').replace(/[\s-]/g,'').toLowerCase()
@@ -48,8 +48,8 @@ async function pullReview(input){
   if(!best)throw Error()
   if(input===undefined&&localStorage.getItem(pairKey)!==code)return
   const prev=JSON.parse(localStorage.getItem(cacheKey)||'null')
-  if(localStorage.getItem(pairKey)!==code)localStorage.removeItem(financeKey)
-  localStorage.setItem(pairKey,code)
+  if(localStorage.getItem(pairKey)!==code){localStorage.removeItem(financeKey);localStorage.removeItem(schoolKey)}
+  localStorage.setItem(pairKey,code);syncSchool()
   if(input!==undefined)syncMoney()
   if(!prev||best.at>=prev.at)localStorage.setItem(cacheKey,JSON.stringify(best))
   importGoals(best.goals)

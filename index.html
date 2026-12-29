@@ -27,8 +27,9 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .chips{display:flex;gap:16px;flex-wrap:wrap}.question{color:#94dbd3;text-align:right}
 .assistant p{line-height:1.45;margin:8px 0 14px}.assistant b{font-size:20px}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
-</style><link rel="stylesheet" href="studio.css"></head><body><main id="app"></main>
-<nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script><script src="money.js"></script>
+</style><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="ant.css"></head><body><main id="app"></main>
+<button id="ant" aria-label="Chat with Ant" onclick="ask()">✳</button><dialog id="conversation" aria-label="Ant chat"></dialog><dialog id="gymDialog" aria-labelledby="workTitle"></dialog><nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script><script src="money.js"></script>
+<script src="ant.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
@@ -38,8 +39,9 @@ const logs=(t,d)=>S.logs.filter(l=>l.type===t&&(!d||l.date===d));
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)};
 const add=(type,data)=>{S.logs.push({id:uid(),type,date:today(),ts:Date.now(),...data});save();render()};
 let tab='today';
-const tabs=[['today','Today'],['chat','Chat'],['log','Log'],['hub','Hub'],['more','More']];
-$('#nav').innerHTML=tabs.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+const tabs=[['today','Today'],['calendar','Calendar'],['hub','Work'],['more','You']];
+const paths=['M3 11 12 3 21 11V21H15V14H9V21H3Z','M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7','M3 7H21V21H3Z M8 7V3H16V7 M3 12Q12 16 21 12','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7 M4 21Q4 14 12 14T20 21']
+$('#nav').innerHTML=tabs.map(([k,n],i)=>`<button data-t="${k}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${n}</button>`).join('');
 $('#nav').onclick=e=>{if(e.target.dataset.t){go(e.target.dataset.t)}};
 // ---- nudges: the "you forgot" engine
 function nudges(){
@@ -73,12 +75,12 @@ function vToday(){
  const h=new Date().getHours(),g=h<12?'Morning':h<18?'Afternoon':'Evening';
  const n=nudges(),todo=S.todos.filter(x=>!x.done&&(!x.due||x.due<=today()));
  const sl=logs('sleep').filter(x=>x.date>=ago(6)).map(x=>+x.hours);
- let o=hero()+dailyCoachCard()+`<button class="prompt" onclick="go('chat')">Ask Ant about your day <span>↗</span></button>`+reportCard()+briefing()+daily()+bedCard();
+ let o=''
  o+=`<details class="card"><summary>Check-ins (${n.length})</summary>`+(n.length?n.map(x=>`<div class="card nudge ${x.hot?'hot':''}"><div class="row"><span class="sp">${esc(x.m)}</span>${x.id==='sleep'?'<button onclick="pasteSleep()">Paste</button>':''}<button class="g" onclick="snooze('${x.id}')">Later</button></div></div>`).join(''):`<div class="card">All caught up ✔</div>`);
  o+='</details>';if(h<12)o+=`<h2>Today's plan</h2><div class="card">${todo.length?todo.map(x=>'• '+esc(x.text)).join('<br>'):'Nothing scheduled. Pick one thing that moves a goal.'}</div>`;
  o+=`<h2>Projects</h2><div class="card" onclick="tab='hub';render()">${S.hub.filter(p=>p.val).map(p=>`${esc(p.name.split(' (')[0])}: <b>${esc(p.val)}</b>`).join(' · ')||'Tap to set up your hub'}</div>`;
  o+=`<h2>Snapshot</h2><div class="grid">${stat('Sleep 7d avg',sl.length?avg(sl).toFixed(1)+'h':'—')}${stat('Workouts 7d',logs('workout').filter(x=>x.date>=ago(6)).length)}${stat('Project hrs 7d',logs('code').filter(x=>x.date>=ago(6)).reduce((s,x)=>s+ +x.hours,0).toFixed(1))}${stat('Unclassified net 7d',net(7).toFixed(0))}</div>`;
- o+=`<details class="card"><summary>Goals (${S.goals.length})</summary>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one under More, then Goals.</div>')+'</details>';
+ o+=`<details class="card"><summary>Goals (${S.goals.length})</summary>`+(S.goals.map(goalCard).join('')||'<div class="card mu">No goals yet. Add one under You, then Goals.</div>')+'</details>';
  return o}
 const net=d=>logs('money').filter(x=>x.date>=ago(d-1)).reduce((s,x)=>s+ +x.amount,0);
 function goalCard(g){const p=Math.min(100,Math.round(100*g.current/g.target));
@@ -93,7 +95,7 @@ function vLog(){
  f('sleep','😴 Sleep',i('hours','hours slept'))+f('workout','🏋️ Workout',i('kind','what','text')+i('mins','minutes'))+
  f('meal','🍜 Meal',i('what','what you ate','text'))+f('mood','🙂 Mood',i('score','1-5')+i('note','note','text'))+
  `<h2>Work & money</h2>`+f('code','💻 Project time',i('hours','hours')+i('what','on what','text'))+
- f('money','💵 Other cash flow · use Hub for business',i('amount','e.g. -12.50')+i('note','note','text'))+
+ f('money','💵 Other cash flow · use Work for business',i('amount','e.g. -12.50')+i('note','note','text'))+
  `<h2>History</h2>`+S.logs.filter(x=>x.type!=='memory').slice(-50).reverse().map(l=>`<div class="card row"><span class="sp">${esc(l.type)} · ${l.date} · ${Object.entries(l).filter(([k])=>!['id','type','date','ts'].includes(k)).map(([,v])=>esc(v)).join(' ')}</span><button class="g" onclick="del('${l.id}')">✕</button></div>`).join('')}
 window.L=(t,b)=>{const d={};b.parentNode.querySelectorAll('input').forEach(x=>{if(x.value)d[x.dataset.k]=x.value});if(!Object.keys(d).length)return;add(t,d);tab='today';render()};
 window.del=id=>{if(!confirm('Remove this entry?'))return;S.logs=S.logs.filter(l=>l.id!==id);save();render()};
@@ -115,12 +117,12 @@ function vReview(){const r=ty=>logs(ty).filter(x=>x.date>=ago(6));
  <h2>Backup (your data lives only on this phone)</h2><div class="card row"><button onclick="exp()">Export</button><button class="g" onclick="$('#imp').click()">Import</button><input id="imp" type="file" hidden onchange="imp(this)"></div>`}
 window.exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='lifebot-'+today()+'.json';a.click()};
 window.imp=importData;
-function render(){const v={chat:chatView,more:moreView,today:vToday,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=({log:tracker,hub:money,review:memoryPanel}[tab]?.()||'')+v();
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab||b.dataset.t==='more'&&['review','todo','goals'].includes(tab)))}
+function render(){hydrateTraining();const v={chat:chatView,more:youView,calendar:calendar,today:todayView,hub:vHub,log:vLog,goals:vGoals,todo:vTodo,review:vReview}[tab];$('#app').innerHTML=(['review','todo','goals','log','chat'].includes(tab)?'<button class="link" onclick="go(&quot;more&quot;)">‹ You</button>':'')+({log:tracker,hub:money,review:memoryPanel}[tab]?.()||'')+v();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab||b.dataset.t==='more'&&['review','todo','goals','log'].includes(tab)));if(tab==='more')trainingHistory()}
 loadStats();
 syncSleep();
-render();notify();pullReview();syncMoney();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncMoney();pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
+render();notify();pullReview();syncMoney();syncSchool();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSchool();syncMoney();pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
 setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('details[open]'))render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

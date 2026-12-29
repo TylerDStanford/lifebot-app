@@ -1,0 +1,170 @@
+body{--bg:#f7f9fd;--card:#fff;--tx:#16243b;--mu:#5d6d85;--line:#dfe6f0;--ac:#245ccc;--blue:var(--ac);--wa:#a45300;color-scheme:light;background:var(--bg);color:var(--tx);font:15px -apple-system,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){body:not(.light){--bg:#080c14;--card:#141d2c;--tx:#edf4ff;--mu:#b0bdd1;--line:#28374d;--ac:#90baff;--wa:#fbc580;color-scheme:dark}}
+body.night{--bg:#080c14;--card:#141d2c;--tx:#edf4ff;--mu:#b0bdd1;--line:#28374d;--ac:#90baff;--wa:#fbc580;color-scheme:dark}
+main{padding:18px 20px 90px}h1{font-size:29px;letter-spacing:-1px;margin:12px 0 6px}h2{margin:24px 0 12px;color:var(--mu);font-size:13px}
+small,.label,header.brand{color:var(--mu)}header.brand{font-size:18px;margin-bottom:0;color:var(--tx)}
+button{color:white;background:#275bd0}button.g,button.route,button.lift,dialog button,.monthGrid button,.month button,.priority,#fitness button{background:transparent;color:var(--tx);padding:0}
+input,select,textarea,button.g{border:1px solid var(--line);background:var(--bg);color:var(--tx);padding:10px;font-size:16px;min-width:0;max-width:100%}
+.card,button.route{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px}
+button.route{text-align:left;width:100%}
+nav#nav{background:var(--card);border-top:1px solid var(--line);backdrop-filter:none}
+nav#nav button{color:var(--mu);font-weight:500;padding:16px 0}
+nav#nav button.on{color:var(--blue);font-weight:700}
+#ant{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom));right:max(12px,calc(50vw - 290px));width:48px;height:48px;z-index:5;background:#245ee3;color:white;border-radius:50%;box-shadow:0 6px 16px #1742ae42;font-size:26px;padding:0}
+main>article,dialog article,#fitness article{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.welcome{border-radius:22px;background:radial-gradient(circle at top right,#4889ff,transparent 75%),#15409d;color:white;margin:16px 0 4px;padding:18px;line-height:1.35}
+.welcome p{font-size:20px;font-weight:600;margin:10px 0 16px}.welcome button{background:white;color:#174395;border-radius:24px}
+.sync{margin:4px 0 12px}.quote{margin-bottom:20px!important}
+dialog{background:var(--card);color:inherit;border:0;border-radius:22px;width:min(94%,420px);padding:20px;line-height:1.45}
+dialog::backdrop{background:#09132e88}
+.chat form input{flex:1}
+.chat button.link{color:var(--blue)}
+.event{display:grid;grid-template-columns:62px 17px minmax(0,1fr);gap:8px}
+.event i{border:2px solid var(--mu);border-radius:50%;width:14px;height:14px;position:relative;margin-top:3px}
+.event i:after{content:"";position:absolute;background:var(--line);width:1px;left:5px;top:15px}
+.event:last-child i:after{display:none}.now i{background:var(--blue);border-color:var(--blue)}
+.event small{display:block;margin-top:3px}.now b{color:var(--blue)}
+#app .brief,#app .rank,#app .focus{color:#eef6ff}
+#app .brief .mu,#app .brief .label,#app .brief .link,#app .rank .label,#app .focus .mu{color:#c9e3f8}
+#app .question{color:var(--blue)}
+#app .shortcuts button{color:var(--tx);background:var(--bg)}
+.meter{background:var(--line)}
+.monthGrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px 0;margin:12px 0}
+.monthGrid button{height:45px;font-weight:500;border-radius:12px;position:relative}
+.monthGrid .today{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
+.monthGrid .picked{background:#265ee0;color:white}
+.key:after{content:'';position:absolute;bottom:4px;left:calc(50% - 3px);height:6px;width:6px;border-radius:50%;background:#ea9137}
+.month button{font-size:26px;width:42px;height:44px;color:var(--blue)}
+.priority{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:11px 0;border-bottom:1px solid var(--line)}
+.priority small{min-width:46px;color:var(--blue)}
+.event{padding-right:46px;min-height:63px}
+.event i:after{height:44px}
+.event.important i{border-color:#ea9137}
+.event.important b:after{content:' •';color:#ea9137}
+.past b{color:var(--mu);font-weight:500}
+#ant{right:max(9px,calc(50vw - 206px));width:48px;height:48px}
+main #view>section:last-child:not(.hero){margin-right:0;padding-right:54px}
+.chat[open]{display:flex;flex-direction:column;height:min(540px,83dvh);padding:20px;gap:12px}
+.thread{overflow:auto;flex:1}.thread p{padding:11px 15px;border-radius:19px;background:var(--bg);width:fit-content;max-width:88%;overflow-wrap:anywhere}.thread .You{background:#255ce1;color:white;margin-left:auto}
+.chat form{display:flex;gap:10px}.chat form input{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:24px;padding:12px;font:inherit;font-size:16px;margin:0;min-width:0}
+
+.thread .Ant:has(+.undo){margin-bottom:2px}
+.undo{display:block;width:fit-content;min-height:44px;padding:0 6px;font-size:13px;font-weight:600;color:var(--blue)}
+.undo span{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:4px 11px}
+.undo:disabled{color:var(--mu);cursor:default}
+@keyframes appear{from{opacity:0;transform:translateY(9px)}}
+@keyframes openPanel{from{opacity:0;transform:translateY(20px) scale(.97)}}
+@keyframes shade{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:openPanel .24s cubic-bezier(.2,.75,.3,1)}
+ dialog[open]::backdrop{animation:shade .2s ease-out}
+ .enter{animation:appear .2s ease-out}
+ button{transition:transform .14s ease}
+ button:active{transform:scale(.96)}
+}
+
+main #view>section.vitals{padding:16px 56px 16px 16px;margin-right:0}
+.vitals section{padding:0;border:0;margin:0 0 15px}
+.vitals progress{margin-top:8px}
+.exercise{border-top:1px solid var(--line);padding-top:13px}
+.exercise article{margin-top:7px;flex-wrap:wrap;gap:4px}
+
+.lift{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:48px;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.lift:last-child{border:0}.lift small{white-space:nowrap}.lift>small:after{content:' ›';color:var(--blue);font-size:18px}
+#gymDialog{padding:20px;max-height:88dvh;overscroll-behavior:contain}
+#gymDialog h2{margin:0}#gymDialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gymDialog label{display:block;min-width:0;font-size:13px}
+#gymDialog input,#gymDialog select{box-sizing:border-box;width:100%;color:inherit;background:var(--bg);border-radius:12px;padding:11px;border:1px solid var(--line);margin:5px 0;font-size:16px}
+#gymDialog .wide{grid-column:1/-1}
+#gymDialog button{min-height:44px}
+#gymDialog .save{color:white;background:#255ce1;border-radius:14px;font-weight:600}
+#gymDialog .history{background:var(--bg);border-radius:14px;padding:12px;margin:10px 0;font-size:14px}
+#gymDialog .set{border-bottom:1px solid var(--line);font-size:14px;gap:8px}
+#gymDialog .set span{overflow-wrap:anywhere}
+#gymDialog [hidden]{display:none}.thread p{margin:8px 0}.thread .You{margin-left:auto}.chat .thread{scrollbar-width:thin}
+.voiceBar{display:flex;align-items:center;gap:10px}
+.voiceBar button{border-radius:50%;background:var(--bg);color:var(--blue);flex:0 0 44px;height:44px}
+.voiceBar svg{margin:auto}
+.voiceBar button[aria-pressed=true]{background:#245ee3;color:white}
+.voiceBar small{line-height:1.3}
+.voiceBar button[data-state=listening]{box-shadow:0 0 0 4px #397dfa30}
+.chat[open]:has(.voiceBar){height:min(640px,93dvh);gap:9px}
+@media(max-height:520px){.chat[open]:has(.voiceBar){padding:10px;gap:4px}.chat:has(.voiceBar)>small{display:none}}
+
+.quote{margin:26px 0 0;padding:0 40px 0 15px;border-left:3px solid var(--blue)}
+.quote small{font-weight:600;color:var(--blue)}
+.quote p{font:italic 19px/1.45 Georgia,serif;margin:8px 0}
+
+.thread .typing{display:flex;gap:5px;align-items:center;padding:16px 17px}
+.typing i{height:7px;width:7px;border-radius:50%;background:var(--mu)}
+@keyframes antDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+.typing i{animation:antDot .72s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.11s}
+.typing i:nth-child(3){animation-delay:.22s}
+}
+.chat button:disabled{opacity:.55}
+
+.voicePrefs{font-size:14px;max-height:33dvh;overflow:auto}
+.voicePrefs summary{margin:0;padding:6px 0;color:var(--blue);font-weight:600}
+.voicePrefs select{width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);padding:9px;border-radius:11px;font-size:16px}
+.voicePrefs article{gap:8px;margin:6px 0}
+.voicePrefs input{width:40%;margin:0}
+.voicePrefs button{min-height:40px}
+
+#fitness{padding:16px;margin-top:14px}
+#fitness h2{margin:0}
+#fitness button{min-height:42px;font-size:14px;color:var(--blue);font-weight:600}
+#fitness button:disabled{color:var(--mu);opacity:.45}
+#fitness .week button{width:36px;font-size:24px}
+#fitness .week{margin-top:5px}
+#fitness .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 0 16px}
+.totals b{font-size:22px;display:block}
+#fitness .logs>small{display:block;margin:8px 0}#fitness .logs{border-top:1px solid var(--line);padding-top:14px}
+#fitness select{width:100%;margin:9px 0;background:var(--bg);color:inherit;border:1px solid var(--line);padding:10px;font-size:16px;border-radius:12px}
+#fitness p{font-size:14px;line-height:1.45;margin:8px 0;overflow-wrap:anywhere}
+#fitness details{border-top:1px solid var(--line);padding:12px 0}
+#fitness summary{margin:0;font-size:14px;color:inherit;font-weight:600;line-height:1.6}
+#fitness summary small{display:block;padding-left:16px}
+#fitness .bars{display:flex;gap:5px;justify-content:space-evenly;margin:16px 0;align-items:flex-end}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--mu);overflow-wrap:anywhere}
+.bars i{background:var(--blue);display:block;max-width:28px;min-height:2px;margin:6px auto;border-radius:5px 5px 2px 2px;opacity:.55}
+.bars div:last-child i{opacity:1}
+#fitness .actions{gap:10px;justify-content:start;flex-wrap:wrap}
+#fitness .actions button{background:var(--bg);border-radius:12px;padding:0 12px}
+
+.insights{margin:12px 0;overflow-wrap:anywhere}
+.trainingCoach{background:var(--bg);padding:14px;border-radius:16px;margin:12px 0}
+.trainingCoach b,.insights svg,.restTime{color:var(--blue)}
+#fitness .trainingCoach details{padding:8px 0 0;margin-top:8px}
+.insights form{align-items:center}
+.insights input{min-width:0;border:1px solid var(--line);padding:10px;font-size:16px;border-radius:12px;background:var(--bg);color:inherit}
+.insights article{padding:5px 0}
+.rest{border-radius:15px;padding:12px;background:var(--bg);margin-top:12px}
+#gymDialog .rest select{width:44%;font-size:14px}
+.award:not(:empty){color:var(--blue);font-weight:600;overflow-wrap:anywhere;padding:8px 0}
+
+nav#nav button.on{background:var(--bg);border:0;box-shadow:inset 0 2px var(--ac)}
+nav#nav svg{display:block;margin:0 auto 4px;pointer-events:none}
+nav#nav button{padding:9px 0 12px;font-size:12px}
+#app .brief,#messages p{background:var(--bg);color:var(--tx)}
+#app .brief .label,#app .brief .mu,#app .entry label,#messages small,.eyebrow,.pace .earned{color:var(--mu)}
+#app .brief .link,#app .brief .eyebrow,#app .chips button{color:var(--blue)}
+#app .focus .link,#app .rank small{color:#a8dcff}
+#app .focus .card{color:var(--tx)}
+#app>h2{margin:28px 0 12px;border-top:1px solid var(--line);padding-top:18px}
+#app .quote{margin-top:22px}
+#conversation .thread p{font-size:15px}
+#conversation .thread .You{color:white}
+#conversation form button{font-size:13px;white-space:nowrap}
+#conversation .thread{min-height:70px}
+#conversation{overflow:auto}
+#app a{color:var(--blue)}
+#app .focus a{color:#a8dcff}
+#app input::placeholder{color:var(--mu)}
+#app .event{min-height:65px}
+#app .monthGrid button{min-width:0}
+#app .monthGrid{gap:4px 0}
+#gymDialog .save{color:white}
+
+small{letter-spacing:normal}#app .brief strong{color:var(--tx)}

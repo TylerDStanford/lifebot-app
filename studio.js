@@ -15,6 +15,7 @@ function progress(){
  for(const l of S.logs)if(Object.hasOwn(rules,l.type))award(l.id,l.date,...rules[l.type])
  for(const t of S.todos)if(t.done)award('todo'+t.id,t.completed,3,15)
  const totals=attributes.map((_,i)=>[...days.values()].reduce((s,row)=>s+row[i],0))
+ totals[0]+=records().length*25
  const xp=totals.reduce((s,x)=>s+x,0),level=1+Math.floor(xp/250)
  let streak=0
  for(let d=days.has(today())?0:1;days.has(ago(d));d++)streak++
@@ -22,7 +23,7 @@ function progress(){
 }
 const percent=(n,d)=>Math.min(100,Math.max(0,100*n/d||0))
 const meter=(n,d)=>`<div class="meter"><i style="width:${percent(n,d)}%"></i></div>`
-const go=t=>{tab=t;render();scrollTo(0,0);if(t==='chat')scrollChat()}
+const go=t=>{tab=t;render();enter('#app');scrollTo(0,0);if(t==='chat')scrollChat()}
 function hero(){
  const p=progress(),n=p.earned.filter(Boolean).length
  return `<header class="brand"><b>◈ &nbsp; ANT</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></header>
@@ -31,7 +32,7 @@ function hero(){
  ${meter(p.xp%250,250)}<div class="label">${250-p.xp%250} XP to level up · ${p.streak} day streak</div></div></section>
  <details class="card"><summary>Attributes <span class="mu"> · +${p.earned.reduce((s,x)=>s+x,0)} XP today</span></summary>
  ${attributes.map((a,i)=>`<div class="row attr"><b>${a}</b><span class="sp">${meter(p.totals[i]%100,100)}</span> Lv ${1+Math.floor(p.totals[i]/100)}</div>`).join('')}
- <p class="mu">Your strongest entry per attribute counts each day. Training earns 25–30 XP, a money entry 10, study 25, a finished task or focus session 15–30, and a meal, weigh-in or sleep log 10. A streak counts consecutive days with activity.</p>
+ <p class="mu">Your strongest entry per attribute counts each day. Training earns 25–30 XP, a money entry 10, study 25, a new lifting record adds 25 bonus XP, a finished task or focus session 15–30, and a meal, weigh-in or sleep log 10. A streak counts consecutive days with activity.</p>
  ${p.xp?'<p>✦ First steps · first activity logged</p>':''}${p.streak>=7?'<p>✦ Seven days strong</p>':''}</details>
  <div class="shortcuts"><button onclick="go('log')">+ Meal</button><button onclick="go('log');document.querySelector('#training').open=true;document.querySelector('#training').scrollIntoView()">+ Lift</button><button onclick="go('hub')">Money</button><button onclick="go('review')">Memory</button></div>`
 }
