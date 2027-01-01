@@ -175,3 +175,8 @@ small{letter-spacing:normal}#app .brief strong{color:var(--tx)}
 .readBrief div{margin:6px 0}
 .readBrief h3{font-size:15px;margin:16px 0 4px}
 .readBrief .warning{font-size:14px;margin-bottom:0}
+
+.storeStats{margin-top:12px;padding:14px;border-radius:14px;background:var(--bg)}
+.storeStats strong{font-size:23px;letter-spacing:-.5px}
+.storeStats a{color:var(--blue);font-size:13px}
+.storeStats p:last-child{margin-bottom:0}

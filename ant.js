@@ -314,7 +314,7 @@ const label=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'nu
 const same=(a,b)=>day(a)===day(b)
 function freshness(){
  const data=schoolData(),fmt=t=>t?new Date(t*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(Date.now()-t*1000>10800000?' · delayed':''):'not received'
- return '<div class="mu sync">'+(localStorage.getItem(pairKey)?'Calendar · '+fmt(data?.at||data?.stamp)+'<br>Gmail · '+fmt(data?.mailAt)+' · '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+' '+schoolStatus+' <button class=link onclick="syncSchool()">Refresh</button>':'Pair in Overnight reviews on Today for calendar updates.')+'</div>'
+ return '<div class="mu sync">'+(localStorage.getItem(pairKey)?'Calendar · '+fmt(data?.at||data?.stamp)+'<br>Gmail · '+fmt(data?.mailAt)+' · '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+' '+schoolStatus+' <button class=link onclick="syncSchool()">Refresh</button>':'Pair in Overnight reviews in Work for calendar updates.')+'</div>'
 }
 function schedule(d){
  const date=day(d),out=[],seen=new Set()
@@ -360,11 +360,11 @@ function timeline(d){
 }
 function youView(){
  const p=progress()
- return '<h1>You</h1><div class=mu>Level '+p.level+' · '+p.xp+' XP · '+p.streak+' day streak</div><h2>01 &nbsp; Training & health</h2><section class=card id=fitness></section><button class="card route" onclick="go(&quot;log&quot;)">Meals, sleep & quick logs ›</button><h2>02 &nbsp; Goals & progress</h2>'+[['goals','Goals'],['todo','Tasks'],['review','Memory, trends & backups']].map(([k,t])=>'<button class="card route" onclick="go(&quot;'+k+'&quot;)">'+t+' ›</button>').join('')+'<details class=card><summary>Level & attributes</summary>'+hero()+'</details><h2>03 &nbsp; Preferences</h2><button class="card route" onclick="setName()">Preferred name · '+esc(S.preferredName||"Set name")+' ›</button><button class="card route" onclick="go(&quot;chat&quot;)">Chat history & AI sharing ›</button><button class="card route" onclick="go(&quot;today&quot;);document.querySelector(&quot;#reports&quot;).open=true;document.querySelector(&quot;#reports&quot;).scrollIntoView()">Overnight reviews & pairing ›</button>'
+ return '<h1>You</h1><div class=mu>Level '+p.level+' · '+p.xp+' XP · '+p.streak+' day streak</div><h2>01 &nbsp; Training & health</h2><section class=card id=fitness></section>'+bedCard()+'<button class="card route" onclick="go(&quot;log&quot;)">Meals, sleep & quick logs ›</button><h2>02 &nbsp; Goals & progress</h2>'+[['goals','Goals'],['todo','Tasks'],['review','Memory, trends & backups']].map(([k,t])=>'<button class="card route" onclick="go(&quot;'+k+'&quot;)">'+t+' ›</button>').join('')+'<details class=card><summary>Level & attributes</summary>'+hero()+'</details><details class=card><summary>Reminders & snapshot</summary>'+vToday()+'</details><h2>03 &nbsp; Preferences</h2><button class="card route" onclick="setName()">Preferred name · '+esc(S.preferredName||"Set name")+' ›</button><button class="card route" onclick="go(&quot;chat&quot;)">Chat history & AI sharing ›</button><button class="card route" onclick="go(&quot;hub&quot;);document.querySelector(&quot;#reports&quot;).open=true;document.querySelector(&quot;#reports&quot;).scrollIntoView()">Overnight reviews & pairing ›</button>'
 }
 function phaseNow(){const h=new Date().getHours();return h<12?0:h<18?1:2}
 function calendarWarning(){
- if(!localStorage.getItem(pairKey))return 'Connect in Overnight reviews on Today to see calendar events.'
+ if(!localStorage.getItem(pairKey))return 'Connect in Overnight reviews in Work to see calendar events.'
  const data=schoolData()
  if(!data)return schoolBusy?'Loading calendar…':'Calendar unavailable. Try Refresh.'
  return Date.now()-(data.at||data.stamp)*1000>10800000?'Calendar delayed. Showing the last saved schedule.':''
@@ -384,13 +384,13 @@ function readBrief(d){
 }
 function todayView(){
  const n=phaseNow(),d=new Date()
- return '<header class=brand><b>Ant</b><button class=link onclick="toggleColors()" aria-label="Toggle colors">◐</button></header><h1>Good ' +['morning','afternoon','evening'][n]+(S.preferredName?', '+esc(S.preferredName):'')+'</h1><small>'+label(d)+'</small><section class=welcome>✳ &nbsp; '+(n===2?'Evening review<p>How did today go?</p><button onclick="ask(2)">Start nightly review →</button>':(n?'Today’s update':'Morning brief')+readBrief(d))+'</section><article><h2>Your day</h2><button class=link onclick="go(&quot;calendar&quot;)">Month ›</button></article>'+timeline(d)+'<button class=link onclick="deadline(today())">+ Deadline</button>'+freshness()+reviewMail()+daily()+'<section class=card><b>Exercise</b><button class=lift onclick="openWorkout(false)">Gym '+countLabel(false)+' ›</button><button class=lift onclick="openWorkout(true)">ROTC '+countLabel(true)+' ›</button></section>'+quoteOfDay(d)+'<details id=reports class=card open><summary>Overnight reviews</summary>'+reportCard()+'</details><details class=card><summary>Daily plan & coaching</summary>'+dailyCoachCard()+briefing()+'</details>'+bedCard()+'<details class=card><summary>Reminders & snapshot</summary>'+vToday()+'</details>'
+ return '<header class=brand><b>Ant</b><button class=link onclick="toggleColors()" aria-label="Toggle colors">◐</button></header><h1>Good ' +['morning','afternoon','evening'][n]+(S.preferredName?', '+esc(S.preferredName):'')+'</h1><small>'+label(d)+'</small><section class=welcome>✳ &nbsp; '+(n===2?'Evening review<p>How did today go?</p><button onclick="ask(2)">Start nightly review →</button>':(n?'Today’s update':'Morning brief')+readBrief(d))+'</section><article><h2>Your day</h2><button class=link onclick="go(&quot;calendar&quot;)">Month ›</button></article>'+timeline(d)+'<button class=link onclick="deadline(today())">+ Deadline</button>'+freshness()+reviewMail()+daily()+'<section class=card><b>Exercise</b><button class=lift onclick="openWorkout(false)">Gym '+countLabel(false)+' ›</button><button class=lift onclick="openWorkout(true)">ROTC '+countLabel(true)+' ›</button></section>'+quoteOfDay(d)
 }
 function toggleColors(){const dark=getComputedStyle(document.body).colorScheme==='dark';document.body.classList.toggle('night',!dark);document.body.classList.toggle('light',dark)}
 function move(offset){month=new Date(month.getFullYear(),month.getMonth()+offset,1);selected=null;render();enter('.monthGrid')}
 function pick(day){selected=day;render();enter('#agenda');$('#agenda').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function connectCalendar(){
- go('today')
+ go('hub')
  const reports=document.getElementById('reports')
  reports.open=true
  reports.scrollIntoView({block:'start'})
