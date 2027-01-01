@@ -87,15 +87,18 @@ function financeReply(){
 }
 function financeContext(){
  const m=accounts()
- return {activePCSecondsYearWeekDayAndCentsPerHour:trackedWork(m).slice(0,10).map(x=>[compact(x.name,48),x.year,x.week,x.day,x.rate]),timeThrough:m.source?.work?.day,coverage:'Partial receipt coverage plus local entries. Missing sales or costs are unknown. Do not infer actual income or profit per hour.',checked:m.source?.at?new Date(m.source.at*1000).toISOString():null,businessRevenue:m.rows.length?m.revenue/100:null,businessCosts:m.rows.length?m.costs/100:null,businessProfit:m.rows.length?m.net/100:null,jobIncome:m.job/100,projectSalesRefundsCostsFeesNet:m.rows.slice(0,10).map(r=>[compact(r.name,55),r.Revenue/100,r.Refund/100,r.Expense/100,r.Fee/100,r.net/100])}
+ return {activePCSecondsYearWeekDayAndCentsPerHour:trackedWork(m).slice(0,10).map(x=>[compact(x.name,48),x.year,x.week,x.day,x.rate]),timeThrough:m.source?.work?.day,coverage:(m.source?.store?.direct?'Gumroad API plus ':'')+'Partial receipt coverage plus local entries. Missing sales or costs are unknown. Do not infer actual income or profit per hour.',checked:m.source?.at?new Date(m.source.at*1000).toISOString():null,businessRevenue:m.rows.length?m.revenue/100:null,businessCosts:m.rows.length?m.costs/100:null,businessProfit:m.rows.length?m.net/100:null,jobIncome:m.job/100,projectSalesRefundsCostsFeesNet:m.rows.slice(0,10).map(r=>[compact(r.name,55),r.Revenue/100,r.Refund/100,r.Expense/100,r.Fee/100,r.net/100])}
 }
 function storeSummary(s){
  const store=s?.store
  const stamp=(at,h)=>at?esc(new Date(at*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+(Date.now()-at*1000>3600000*h?' · delayed':''):'not received'
  return `<section class="storeStats"><div class="row"><b class="sp">Gumroad · The Company</b><a target="_blank" rel="noreferrer" href="https://gumroad.com/products">Products ↗</a></div>
- ${store?`<p><strong>${usd(store.cents)}</strong> revenue · ${store.sales} sales<br>${store.published} published products</p><small>Products page totals · all time<br>Checked ${stamp(store.at,30)}</small>
+ ${store?`<p><strong>${usd(store.cents)}</strong> revenue · ${store.sales} sales<br>${store.published} published products</p><small>Gumroad totals · all time<br>Checked ${stamp(store.at,store.direct?3:30)}</small>
  <p class="mu">Spireborn Tales · ${store.spireborn?'listed':'no matching listing found'}</p>`:'<p>Waiting for a verified dashboard check.</p>'}
- <small>Daily dashboard check · separate from profit</small>
+ <small>${store?.direct?'Direct Gumroad sync · hourly':'Daily dashboard check · separate from profit'}</small>
+ ${store?.direct&&store.top?.length?`<h3>Top products by revenue</h3>${store.top.map(([name,n,c])=>`<p>${esc(name)}<br><strong>${usd(c)}</strong> · ${n} sales</p>`).join('')}`:''}
+ ${store?.direct&&store.review?`<p>${store.review} sales need review · excluded from profit</p>`:''}
+ ${store?.direct?'<details><summary>How sales count</summary><p>The ledger uses eligible USD sales, fees and full refunds from Gumroad by sale year. Matching Gumroad emails stay separate. Avoid entering the same sale manually.</p></details>':''}
  <p class="mu">Hourly receipt checks<br>Company · ${stamp(s?.sources?.company?.at,3)}<br>Personal · ${stamp(s?.sources?.personal?.at,3)}</p></section>`
 }
 function moneySummary(){
@@ -106,7 +109,7 @@ function moneySummary(){
  ${years.length>1?`<select aria-label="Business year" onchange="ledgerYear=this.value;render()">${years.map(y=>`<option ${y===m.year?'selected':''}>${esc(y)}</option>`).join('')}</select>`:''}
  ${storeSummary(s)}<h2>${m.year} · Business ledger</h2><h1>${!m.rows.some(r=>r.Revenue)&&m.costs?usd(m.costs)+' recorded costs':m.rows.length?usd(m.net)+' profit on record':'No confirmed entries'}</h1>
  <p>Net sales ${m.rows.some(r=>r.Revenue)?usd(m.revenue):'unverified'} · Costs ${usd(m.costs)}<br>Job pay ${usd(m.job)} · separate</p>
- <p class="mu">Email receipts and local entries. Missing records do not mean zero sales. ${esc(financeStatus)}</p>
+ <p class="mu">${s?.store?.direct?'Gumroad, email receipts and local entries':'Email receipts and local entries'}. Missing records do not mean zero sales. ${esc(financeStatus)}</p>
  ${m.rows.map(r=>`<div style="border-top:1px solid #315168;padding:12px 0"><div class="row"><b class="sp">${esc(r.name)}</b><b>${usd(r.net)}</b></div><small>Sales ${usd(r.Revenue)} · Refunds ${usd(r.Refund)}<br>Costs ${usd(r.Expense)} · Fees ${usd(r.Fee)}</small></div>`).join('')}
  <p>${esc(m.focus)}</p>${workCard(m)}
  ${s?.review?.length?`<details><summary>Pending review · all years · excluded</summary>${s.review.map(([v,c,n])=>`<p>${esc(v)} · ${n} entries · ${usd(c)}</p>`).join('')}</details>`:''}</section>`
