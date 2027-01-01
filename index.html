@@ -123,6 +123,6 @@ loadStats();
 syncSleep();
 render();notify();pullReview();syncMoney();syncSchool();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSchool();syncMoney();pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
-setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('details[open]'))render()},6e4);
+setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('dialog[open],details[open]:not(#reports)'))render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

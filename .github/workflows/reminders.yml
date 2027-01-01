@@ -1,13 +1,8 @@
 name: Ant reminders
 on:
   schedule:
-    - cron: '30 8 * * *'
+    - cron: '0 21 * * *'
       timezone: America/Denver
-    - cron: '0 13 * * *'
-      timezone: America/Denver
-    - cron: '30 20 * * *'
-      timezone: America/Denver
-  workflow_dispatch:
 permissions: {}
 concurrency: life-bot-alerts
 jobs:
@@ -19,19 +14,21 @@ jobs:
       - name: Send generic check-in
         env:
           TOPIC: ${{ secrets.NTFY_TOPIC }}
-          SLOT: ${{ github.event.schedule }}
         run: |
           python3 - <<'PY'
           import json,os,re,urllib.request,urllib.error,time
           topic=os.environ["TOPIC"].strip()
           if not re.fullmatch(r"[A-Za-z0-9_-]{15,64}",topic): raise SystemExit("Missing reminder configuration")
-          messages={"30 8 * * *":"Good morning. Your daily briefing is ready.",
-                    "0 13 * * *":"Midday check-in. What have you made progress on?",
-                    "30 20 * * *":"Time to review today and plan tomorrow.",
-                    "":"Test from Ant. Cloud reminders are connected."}
-          data={"topic":topic,"title":"Ant","message":messages[os.environ["SLOT"]]}
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now=datetime.now(ZoneInfo('America/Denver'))
+          if now.hour!=21:
+              print("Skipped delayed run outside the nightly review window")
+              raise SystemExit(0)
+          data={"topic":topic,"title":"Ant","message":"Time for your nightly review. What went well, and what matters tomorrow?"}
           req=urllib.request.Request("https://ntfy.sh/",json.dumps(data).encode(),{"Content-Type":"application/json"})
           for delay in [30,90,None]:
+              if datetime.now(now.tzinfo).hour!=21: raise SystemExit(0)
               try:
                   r=urllib.request.urlopen(req,timeout=20)
                   break

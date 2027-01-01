@@ -168,3 +168,10 @@ nav#nav button{padding:9px 0 12px;font-size:12px}
 #gymDialog .save{color:white}
 
 small{letter-spacing:normal}#app .brief strong{color:var(--tx)}
+
+.monthGrid .busy:after{content:'';position:absolute;bottom:4px;left:calc(50% - 3px);height:6px;width:6px;border-radius:50%;background:var(--blue)}
+.monthGrid .picked.busy:after{background:white}
+.readBrief{line-height:1.45;overflow-wrap:anywhere}
+.readBrief div{margin:6px 0}
+.readBrief h3{font-size:15px;margin:16px 0 4px}
+.readBrief .warning{font-size:14px;margin-bottom:0}

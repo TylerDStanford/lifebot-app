@@ -313,17 +313,20 @@ setInterval(()=>{if(!document.hidden)syncSchool()},900000)
 const label=d=>d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})
 const same=(a,b)=>day(a)===day(b)
 function freshness(){
- const data=schoolData(),fmt=t=>t?new Date(t*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(Date.now()-t*1000>43200000?' · delayed':''):'not received'
- return '<div class="mu sync">'+(localStorage.getItem(pairKey)?'School & Canvas · '+fmt(data?.at)+'<br>Gmail · '+fmt(data?.mailAt)+' '+schoolStatus+' <button class=link onclick="syncSchool()">Refresh</button>':'Pair in Overnight reviews on Today for calendar updates.')+'</div>'
+ const data=schoolData(),fmt=t=>t?new Date(t*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(Date.now()-t*1000>10800000?' · delayed':''):'not received'
+ return '<div class="mu sync">'+(localStorage.getItem(pairKey)?'Calendar · '+fmt(data?.at||data?.stamp)+'<br>Gmail · '+fmt(data?.mailAt)+' · '+esc(Intl.DateTimeFormat().resolvedOptions().timeZone)+' '+schoolStatus+' <button class=link onclick="syncSchool()">Refresh</button>':'Pair in Overnight reviews on Today for calendar updates.')+'</div>'
 }
 function schedule(d){
- const date=day(d),out=[]
+ const date=day(d),out=[],seen=new Set()
  const clock=v=>v?.length>10?(new Date(v).getHours()*60+new Date(v).getMinutes()):null
  for(const [source,start,end,title] of schoolData()?.rows||[]){
   if(source===3||!start)continue
   const dateKey=start.length>10?day(new Date(start)):start
   if(dateKey!==date&&!(start.length===10&&date>start&&date<end))continue
-  out.push([clock(start),title,['School','Canvas','Gmail'][source],source!==0||/exam|test|deadline|due|final/i.test(title),clock(end)])
+  const identity=JSON.stringify([source,start,end,title])
+  if(seen.has(identity))continue
+  seen.add(identity)
+  out.push([clock(start),title,['Google Calendar','Canvas','Gmail'][source],source!==0||/exam|test|deadline|due|final/i.test(title),clock(end)])
  }
  for(const task of S.todos.filter(t=>t.due===date)){
   const time=task.time?Number(task.time.slice(0,2))*60+Number(task.time.slice(3)):null
@@ -360,10 +363,28 @@ function youView(){
  return '<h1>You</h1><div class=mu>Level '+p.level+' · '+p.xp+' XP · '+p.streak+' day streak</div><h2>01 &nbsp; Training & health</h2><section class=card id=fitness></section><button class="card route" onclick="go(&quot;log&quot;)">Meals, sleep & quick logs ›</button><h2>02 &nbsp; Goals & progress</h2>'+[['goals','Goals'],['todo','Tasks'],['review','Memory, trends & backups']].map(([k,t])=>'<button class="card route" onclick="go(&quot;'+k+'&quot;)">'+t+' ›</button>').join('')+'<details class=card><summary>Level & attributes</summary>'+hero()+'</details><h2>03 &nbsp; Preferences</h2><button class="card route" onclick="setName()">Preferred name · '+esc(S.preferredName||"Set name")+' ›</button><button class="card route" onclick="go(&quot;chat&quot;)">Chat history & AI sharing ›</button><button class="card route" onclick="go(&quot;today&quot;);document.querySelector(&quot;#reports&quot;).open=true;document.querySelector(&quot;#reports&quot;).scrollIntoView()">Overnight reviews & pairing ›</button>'
 }
 function phaseNow(){const h=new Date().getHours();return h<12?0:h<18?1:2}
+function calendarWarning(){
+ if(!localStorage.getItem(pairKey))return 'Connect in Overnight reviews on Today to see calendar events.'
+ const data=schoolData()
+ if(!data)return schoolBusy?'Loading calendar…':'Calendar unavailable. Try Refresh.'
+ return Date.now()-(data.at||data.stamp)*1000>10800000?'Calendar delayed. Showing the last saved schedule.':''
+}
+function readBrief(d){
+ const mins=d.getHours()*60+d.getMinutes()
+ const rows=schedule(d).filter(r=>r[2]!=='Completed'&&(r[0]==null||(r[4]??r[0])>=mins))
+ const next=rows.find(r=>r[0]!=null)
+ const tasks=nextItems().filter(t=>!t.due||t.due<=day(d))
+ const priorities=[...new Set([...tasks.filter(t=>t.due&&t.due<day(d)).map(t=>'Overdue · '+t.text),...rows.filter(r=>r[3]).map(r=>r[1]),...tasks.map(t=>t.text)])].slice(0,3)
+ const time=t=>t==null?'All day':(Math.floor(t/60)%12||12)+':'+String(t%60).padStart(2,'0')+(t<720?' AM':' PM')
+ const lead=next?(next[0]<mins?'Now':'Next')+' · '+time(next[0])+' · '+next[1]:'No more timed events on file today.'
+ const plan=rows.filter(r=>r!==next).slice(0,4)
+ return '<div class=readBrief><p>'+esc(lead)+'</p>'+plan.map(r=>'<div>'+time(r[0])+' · '+esc(r[1])+'</div>').join('')+
+ '<h3>Priorities</h3>'+(priorities.length?priorities.map((x,i)=>'<div>'+(i+1)+'. '+esc(x)+'</div>').join(''):'No open priorities for today.')+
+ (calendarWarning()?'<p class=warning>'+calendarWarning()+'</p>':'')+'</div>'
+}
 function todayView(){
- const n=phaseNow(),d=new Date(),focus=nextItems()[0]
- const check=['Morning briefing','Afternoon check-in','Evening review'][n]
- return '<header class=brand><b>Ant</b><button class=link onclick="toggleColors()" aria-label="Toggle colors">◐</button></header><h1>Good ' +['morning','afternoon','evening'][n]+(S.preferredName?', '+esc(S.preferredName):'')+'</h1><small>'+label(d)+'</small><section class=welcome>✳ &nbsp; '+check+'<p>'+esc(n===2?'How did today go?':focus?.text||'Let’s pick one win for today.')+'</p><button onclick="ask('+n+')">Chat with Ant →</button></section><article><h2>Your day</h2><button class=link onclick="go(&quot;calendar&quot;)">Month ›</button></article>'+timeline(d)+'<button class=link onclick="deadline(today())">+ Deadline</button>'+freshness()+reviewMail()+daily()+'<section class=card><b>Exercise</b><button class=lift onclick="openWorkout(false)">Gym '+countLabel(false)+' ›</button><button class=lift onclick="openWorkout(true)">ROTC '+countLabel(true)+' ›</button></section>'+quoteOfDay(d)+'<details id=reports class=card open><summary>Overnight reviews</summary>'+reportCard()+'</details><details class=card><summary>Daily plan & coaching</summary>'+dailyCoachCard()+briefing()+'</details>'+bedCard()+'<details class=card><summary>Reminders & snapshot</summary>'+vToday()+'</details>'
+ const n=phaseNow(),d=new Date()
+ return '<header class=brand><b>Ant</b><button class=link onclick="toggleColors()" aria-label="Toggle colors">◐</button></header><h1>Good ' +['morning','afternoon','evening'][n]+(S.preferredName?', '+esc(S.preferredName):'')+'</h1><small>'+label(d)+'</small><section class=welcome>✳ &nbsp; '+(n===2?'Evening review<p>How did today go?</p><button onclick="ask(2)">Start nightly review →</button>':(n?'Today’s update':'Morning brief')+readBrief(d))+'</section><article><h2>Your day</h2><button class=link onclick="go(&quot;calendar&quot;)">Month ›</button></article>'+timeline(d)+'<button class=link onclick="deadline(today())">+ Deadline</button>'+freshness()+reviewMail()+daily()+'<section class=card><b>Exercise</b><button class=lift onclick="openWorkout(false)">Gym '+countLabel(false)+' ›</button><button class=lift onclick="openWorkout(true)">ROTC '+countLabel(true)+' ›</button></section>'+quoteOfDay(d)+'<details id=reports class=card open><summary>Overnight reviews</summary>'+reportCard()+'</details><details class=card><summary>Daily plan & coaching</summary>'+dailyCoachCard()+briefing()+'</details>'+bedCard()+'<details class=card><summary>Reminders & snapshot</summary>'+vToday()+'</details>'
 }
 function toggleColors(){const dark=getComputedStyle(document.body).colorScheme==='dark';document.body.classList.toggle('night',!dark);document.body.classList.toggle('light',dark)}
 function move(offset){month=new Date(month.getFullYear(),month.getMonth()+offset,1);selected=null;render();enter('.monthGrid')}
@@ -372,11 +393,11 @@ function calendar(){
  const at=i=>new Date(month.getFullYear(),month.getMonth(),i)
  let grid=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(at(1).getDay()),high=''
  for(let i=1;i<=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();i++){
- const d=at(i),keys=schedule(d).filter(r=>r[3])
- grid+='<button aria-label="'+label(d)+'" aria-pressed="'+(selected===i)+'" class="'+(same(d,new Date())?'today ':'')+(keys.length?'key ':'')+(selected===i?'picked':'')+'" onclick="pick('+i+')">'+i+'</button>'
- for(const row of keys)high+='<button class=priority onclick="pick('+i+')"><small>'+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</small>'+esc(row[1])+'</button>'
+ const d=at(i),events=schedule(d),keys=events.filter(r=>r[3])
+ grid+='<button aria-label="'+label(d)+'" aria-pressed="'+(selected===i)+'" class="'+(same(d,new Date())?'today ':'')+(keys.length?'key ':events.length?'busy ':'')+(selected===i?'picked':'')+'" onclick="pick('+i+')">'+i+'</button>'
+ for(const row of events)if(day(d)>=today()||month.getFullYear()*12+month.getMonth()<new Date().getFullYear()*12+new Date().getMonth())high+='<button class=priority onclick="pick('+i+')"><small>'+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</small>'+esc(row[1])+'</button>'
  }
- return '<article><h1>Calendar</h1><button class=link onclick="month=new Date();pick(month.getDate())">Today</button></article><article class=month><h2>'+month.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2><button aria-label="Previous month" onclick="move(-1)">‹</button><button aria-label="Next month" onclick="move(1)">›</button></article><div class=monthGrid>'+grid+'</div><small>Orange dots mark key commitments</small><div id=agenda>'+(selected?'<article><h2>'+label(at(selected))+'</h2><button class=link onclick="selected=null;render()">Month</button></article>'+timeline(at(selected)):'<h2>Month highlights</h2>'+high)+'</div><button class=link onclick="deadline(day(selected?new Date(month.getFullYear(),month.getMonth(),selected):new Date()))">+ Deadline</button>'+freshness()+reviewMail()
+ return '<article><h1>Calendar</h1><button class=link onclick="month=new Date();pick(month.getDate())">Today</button></article><article class=month><h2>'+month.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2><button aria-label="Previous month" onclick="move(-1)">‹</button><button aria-label="Next month" onclick="move(1)">›</button></article>'+freshness()+'<div class=mu>'+calendarWarning()+'</div><div class=monthGrid>'+grid+'</div><small>Blue · scheduled &nbsp; Orange · priority</small><div id=agenda>'+(selected?'<article><h2>'+label(at(selected))+'</h2><button class=link onclick="selected=null;render()">Month</button></article>'+timeline(at(selected)):'<h2>Month agenda</h2>'+(high||'<p>No upcoming events saved for this month.</p>'))+'</div><button class=link onclick="deadline(day(selected?new Date(month.getFullYear(),month.getMonth(),selected):new Date()))">+ Deadline</button>'+reviewMail()
 }
 function enter(selector){
  const el=$(selector)
