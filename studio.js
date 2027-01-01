@@ -23,7 +23,7 @@ function progress(){
 }
 const percent=(n,d)=>Math.min(100,Math.max(0,100*n/d||0))
 const meter=(n,d)=>`<div class="meter"><i style="width:${percent(n,d)}%"></i></div>`
-const go=t=>{tab=t;render();enter('#app');scrollTo(0,0);if(t==='chat')scrollChat()}
+const go=t=>{tab=t;if(t==='calendar'){selected=null;month=new Date();syncSchool()}render();enter('#app');scrollTo(0,0);if(t==='chat')scrollChat()}
 function hero(){
  const p=progress(),n=p.earned.filter(Boolean).length
  return `<header class="brand"><b>◈ &nbsp; ANT</b><span>${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></header>

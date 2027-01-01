@@ -389,15 +389,23 @@ function todayView(){
 function toggleColors(){const dark=getComputedStyle(document.body).colorScheme==='dark';document.body.classList.toggle('night',!dark);document.body.classList.toggle('light',dark)}
 function move(offset){month=new Date(month.getFullYear(),month.getMonth()+offset,1);selected=null;render();enter('.monthGrid')}
 function pick(day){selected=day;render();enter('#agenda');$('#agenda').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+function connectCalendar(){
+ go('today')
+ const reports=document.getElementById('reports')
+ reports.open=true
+ reports.scrollIntoView({block:'start'})
+ reports.querySelector('input[name=code]')?.focus()
+}
 function calendar(){
  const at=i=>new Date(month.getFullYear(),month.getMonth(),i)
- let grid=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(at(1).getDay()),high=''
+ let grid=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(at(1).getDay()),high='',count=0
  for(let i=1;i<=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();i++){
  const d=at(i),events=schedule(d),keys=events.filter(r=>r[3])
+ count+=events.length
  grid+='<button aria-label="'+label(d)+'" aria-pressed="'+(selected===i)+'" class="'+(same(d,new Date())?'today ':'')+(keys.length?'key ':events.length?'busy ':'')+(selected===i?'picked':'')+'" onclick="pick('+i+')">'+i+'</button>'
  for(const row of events)if(day(d)>=today()||month.getFullYear()*12+month.getMonth()<new Date().getFullYear()*12+new Date().getMonth())high+='<button class=priority onclick="pick('+i+')"><small>'+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</small>'+esc(row[1])+'</button>'
  }
- return '<article><h1>Calendar</h1><button class=link onclick="month=new Date();pick(month.getDate())">Today</button></article><article class=month><h2>'+month.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2><button aria-label="Previous month" onclick="move(-1)">‹</button><button aria-label="Next month" onclick="move(1)">›</button></article>'+freshness()+'<div class=mu>'+calendarWarning()+'</div><div class=monthGrid>'+grid+'</div><small>Blue · scheduled &nbsp; Orange · priority</small><div id=agenda>'+(selected?'<article><h2>'+label(at(selected))+'</h2><button class=link onclick="selected=null;render()">Month</button></article>'+timeline(at(selected)):'<h2>Month agenda</h2>'+(high||'<p>No upcoming events saved for this month.</p>'))+'</div><button class=link onclick="deadline(day(selected?new Date(month.getFullYear(),month.getMonth(),selected):new Date()))">+ Deadline</button>'+reviewMail()
+ return '<article><h1>Calendar</h1><button class=link onclick="month=new Date();pick(month.getDate())">Today</button></article><article class=month><h2>'+month.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2><button aria-label="Previous month" onclick="move(-1)">‹</button><button aria-label="Next month" onclick="move(1)">›</button></article>'+(localStorage.getItem(pairKey)?freshness()+'<div class=mu>'+calendarWarning()+'</div>':'<section class=card><b>Calendar isn’t connected on this device</b><p>Use your private Ant code to load Google Calendar and deadlines.</p><button onclick="connectCalendar()">Pair this device</button></section>')+'<small>'+count+' events on this device this month</small><div class=monthGrid>'+grid+'</div><small>Blue · scheduled &nbsp; Orange · priority</small><div id=agenda>'+(selected?'<article><h2>'+label(at(selected))+'</h2><button class=link onclick="selected=null;render()">Month</button></article>'+timeline(at(selected)):'<h2>Month agenda</h2>'+(high||'<p>No upcoming events saved for this month.</p>'))+'</div><button class=link onclick="deadline(day(selected?new Date(month.getFullYear(),month.getMonth(),selected):new Date()))">+ Deadline</button>'+reviewMail()
 }
 function enter(selector){
  const el=$(selector)
