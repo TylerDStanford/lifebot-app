@@ -3,7 +3,7 @@ const aiTurns=()=>JSON.parse(localStorage.getItem('jarvis.ai.turns')||'[]')
 function scrollChat(){const box=$('#messages');if(box)box.scrollTop=box.scrollHeight}
 function forgetAI(){
  if(!waitingAI&&confirm('Clear AI messages on this device? Local commands and saved tasks will stay.')){
-  localStorage.removeItem('jarvis.ai.turns');aiStatus='';render()
+  localStorage.removeItem('jarvis.ai.turns');Vault.changed();aiStatus='';render()
  }
 }
 function chatRows(){
@@ -96,7 +96,7 @@ async function sendAI(text){
     }catch{continue}
     if(m.id!==id||localStorage.getItem(pairKey)!==code)continue
     if(m.error){aiStatus=m.a;return}
-    localStorage.setItem('jarvis.ai.turns',JSON.stringify([...aiTurns(),{q,a:m.a,ts:Date.now()}].slice(-8)))
+    localStorage.setItem('jarvis.ai.turns',JSON.stringify([...aiTurns(),{q,a:m.a,ts:Date.now()}].slice(-8)));Vault.changed()
     aiStatus=m.left+' AI messages left today · resets at midnight Mountain'
     if(tab==='chat')speak(m.a)
     return

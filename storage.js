@@ -33,7 +33,7 @@ function restore(){
 let S=restore()
 function save(){
  if(localStorage.getItem(K)!==baseline){alert('Another tab updated your data. Reload to see its changes.');location.reload();throw Error('Stale tab')}
- try{const next=JSON.stringify(S);localStorage.setItem(K,next);baseline=next}
+ try{const next=JSON.stringify(S);localStorage.setItem(K,next);baseline=next;window.dispatchEvent(new Event('ant-save'))}
  catch(e){alert('Not saved. Check available storage, then reload.');throw e}
 }
 function importData(input){

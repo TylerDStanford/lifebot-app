@@ -29,7 +29,7 @@ button{min-height:44px;cursor:pointer}input,.sp{min-width:0}nav{z-index:2}
 .assistant{border:1px solid #33414d}.brief .link{min-height:32px}summary{cursor:pointer}
 </style><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="ant.css"></head><body><main id="app"></main>
 <button id="ant" aria-label="Chat with Ant" onclick="ask()">✳</button><dialog id="conversation" aria-label="Ant chat"></dialog><dialog id="gymDialog" aria-labelledby="workTitle"></dialog><nav id="nav"></nav><script src="storage.js"></script><script src="jarvis.js"></script><script src="studio.js"></script><script src="overnight.js"></script><script src="coach.js"></script><script src="ai.js"></script><script src="context.js"></script><script src="money.js"></script>
-<script src="ant.js"></script>
+<script src="ant.js"></script><dialog id="vaultBox" aria-label="Encrypted backup"></dialog><script src="vault.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const day=(d=new Date())=>{const z=new Date(d-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
@@ -121,7 +121,7 @@ function render(){hydrateTraining();const v={chat:chatView,more:youView,calendar
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab||b.dataset.t==='more'&&['review','todo','goals','log'].includes(tab)));if(tab==='more')trainingHistory()}
 loadStats();
 syncSleep();
-render();notify();pullReview();syncMoney();syncSchool();
+addEventListener('ant-save',Vault.changed);render();notify();pullReview();syncMoney();syncSchool();Vault.init();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncSchool();syncMoney();pullReview();syncSleep();loadStats();if(tab==='today'&&!$('#ask input')?.value)render()}});
 setInterval(()=>{notify();if(tab==='today'&&!$('#ask input')?.value&&!document.querySelector('input:focus')&&!document.querySelector('dialog[open],details[open]:not(#reports)'))render()},6e4);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

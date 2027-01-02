@@ -20,8 +20,8 @@ function paintReview(){
  if(el)el.outerHTML=reportCard()
 }
 function forgetReview(){
- if(briefBusy||!confirm('Remove the review and pairing code from this device?'))return
- localStorage.removeItem('jarvis.ai.turns');{localStorage.removeItem(financeKey);localStorage.removeItem(schoolKey)};localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
+ if(briefBusy||!confirm('Disconnect this device and stop cloud sync? Save your backup recovery code first.'))return
+ localStorage.removeItem('jarvis.ai.turns');{localStorage.removeItem(financeKey);localStorage.removeItem(schoolKey)};localStorage.removeItem('ant.vault.1');localStorage.removeItem(pairKey);localStorage.removeItem(cacheKey);reportStatus='';paintReview()
 }
 async function pullReview(input){
  const code=(input??localStorage.getItem(pairKey)??'').replace(/[\s-]/g,'').toLowerCase()

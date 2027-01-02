@@ -180,3 +180,10 @@ small{letter-spacing:normal}#app .brief strong{color:var(--tx)}
 .storeStats strong{font-size:23px;letter-spacing:-.5px}
 .storeStats a{color:var(--blue);font-size:13px}
 .storeStats p:last-child{margin-bottom:0}
+
+#vaultPanel h2{margin-top:0}
+#vaultPanel details{margin-top:15px}
+#vaultPanel details button,#vaultBox input[type=password]{display:block;width:100%;margin:10px 0}
+#vaultBox .secret{display:block;padding:14px;background:var(--bg);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.vLine{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vLine span{text-align:right;color:var(--mu)}
